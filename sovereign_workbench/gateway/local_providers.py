@@ -62,6 +62,19 @@ class LocalOllamaProvider(BaseLLMProvider):
         except Exception:
             return False
 
+    def get_info(self) -> dict:
+        """Returns detailed provider metadata."""
+        is_healthy = self.check_health()
+        return {
+            "profile": self.profile.value,
+            "provider_type": "ollama",
+            "provider_class": self.__class__.__name__,
+            "endpoint_url": self.endpoint_url,
+            "model_name": self.model_name,
+            "is_healthy": is_healthy,
+            "is_mock": False,
+        }
+
     async def generate(self, request: GatewayRequest) -> GatewayResponse:
         """Sends chat request to local Ollama instance."""
         start_time = time.perf_counter()
@@ -114,9 +127,13 @@ class LocalOllamaProvider(BaseLLMProvider):
             )
 
         except urllib.error.URLError as e:
-            raise ProviderUnavailableError(f"Local Ollama provider at {self.endpoint_url} is unreachable: {e}")
+            raise ProviderUnavailableError(
+                f"Local Ollama provider at '{self.endpoint_url}' is unreachable. "
+                f"Ensure Ollama is running locally (`ollama serve`) and model '{self.model_name}' is available (`ollama pull {self.model_name}`). "
+                f"Underlying error: {e}"
+            )
         except Exception as e:
-            raise ModelInferenceError(f"Error during Ollama inference: {e}")
+            raise ModelInferenceError(f"Error during Ollama inference for model '{self.model_name}': {e}")
 
     async def stream(self, request: GatewayRequest) -> AsyncIterator[GatewayChunk]:
         """Streams tokens from local Ollama endpoint."""
@@ -158,7 +175,26 @@ class LocalVLLMProvider(BaseLLMProvider):
             with urllib.request.urlopen(req, timeout=2.0) as resp:
                 return resp.status == 200
         except Exception:
-            return False
+            # Also try /v1/models if /health is not implemented
+            try:
+                req = urllib.request.Request(f"{self.endpoint_url}/v1/models", method="GET")
+                with urllib.request.urlopen(req, timeout=2.0) as resp:
+                    return resp.status == 200
+            except Exception:
+                return False
+
+    def get_info(self) -> dict:
+        """Returns detailed provider metadata."""
+        is_healthy = self.check_health()
+        return {
+            "profile": self.profile.value,
+            "provider_type": "vllm",
+            "provider_class": self.__class__.__name__,
+            "endpoint_url": self.endpoint_url,
+            "model_name": self.model_name,
+            "is_healthy": is_healthy,
+            "is_mock": False,
+        }
 
     async def generate(self, request: GatewayRequest) -> GatewayResponse:
         """Sends chat completion request to local vLLM instance."""
@@ -211,9 +247,13 @@ class LocalVLLMProvider(BaseLLMProvider):
             )
 
         except urllib.error.URLError as e:
-            raise ProviderUnavailableError(f"Local vLLM provider at {self.endpoint_url} is unreachable: {e}")
+            raise ProviderUnavailableError(
+                f"Local vLLM / OpenAI-compatible provider at '{self.endpoint_url}' is unreachable. "
+                f"Ensure vLLM is running locally (`vllm serve {self.model_name} --port 8000`) or a local endpoint is active. "
+                f"Underlying error: {e}"
+            )
         except Exception as e:
-            raise ModelInferenceError(f"Error during vLLM inference: {e}")
+            raise ModelInferenceError(f"Error during vLLM inference for model '{self.model_name}': {e}")
 
     async def stream(self, request: GatewayRequest) -> AsyncIterator[GatewayChunk]:
         """Streams tokens from local vLLM endpoint."""

@@ -15,6 +15,9 @@ from sovereign_workbench.common.schemas import (
 from sovereign_workbench.gateway.provider_base import BaseLLMProvider
 
 
+from sovereign_workbench.common.errors import ProviderUnavailableError
+
+
 class ModelRouter:
     """Intelligent router selecting the best model profile and provider."""
 
@@ -70,31 +73,42 @@ class ModelRouter:
         request: GatewayRequest,
         providers: Dict[ModelProfile, BaseLLMProvider],
     ) -> Tuple[ModelProfile, BaseLLMProvider]:
-        """Selects the best available provider, falling back to mock if necessary."""
+        """Selects the best available provider, falling back to mock ONLY when fallback_to_mock=True."""
         target_profile = self.determine_profile(request)
 
-        # Look up provider
+        # Look up target provider
         provider = providers.get(target_profile)
 
-        # Check health and fallback
+        # Check health of target provider
         if provider and provider.check_health():
             return target_profile, provider
 
-        # Fallback to general provider if available
+        # Fallback to general provider if healthy and not mock
         general_provider = providers.get(ModelProfile.FAST_GENERAL)
-        if general_provider and general_provider.check_health():
+        if general_provider and general_provider is not provider and general_provider.check_health():
             return ModelProfile.FAST_GENERAL, general_provider
 
-        # Fallback to offline mock provider
-        mock_provider = providers.get(ModelProfile.OFFLINE_MOCK)
-        if mock_provider:
-            return ModelProfile.OFFLINE_MOCK, mock_provider
+        # In TEST mode (fallback_to_mock is True), allow fallback to offline mock provider
+        if self.fallback_to_mock:
+            mock_provider = providers.get(ModelProfile.OFFLINE_MOCK)
+            if mock_provider:
+                return ModelProfile.OFFLINE_MOCK, mock_provider
 
-        # If no mock registered, return whatever was registered
+        # If fallback_to_mock is False (LIVE mode), FAIL CLEARLY without silent mock fallback
         if provider:
-            return target_profile, provider
+            # If provider is configured but unreachable
+            endpoint_str = getattr(provider, "endpoint_url", "local endpoint")
+            model_str = getattr(provider, "model_name", target_profile.value)
+            raise ProviderUnavailableError(
+                f"Local model provider for profile '{target_profile.value}' is unavailable at '{endpoint_str}' "
+                f"(model: '{model_str}'). Live mode strictly prohibits silent fallback to OfflineMockProvider. "
+                f"Please ensure the local model daemon (Ollama / vLLM) is running."
+            )
 
-        raise RuntimeError(f"No viable provider found for profile '{target_profile}'.")
+        raise ProviderUnavailableError(
+            f"No active local provider registered for profile '{target_profile.value}'. "
+            f"Live mode requires a running local model instance."
+        )
 
     def _extract_prompt(self, messages: list) -> str:
         parts = []

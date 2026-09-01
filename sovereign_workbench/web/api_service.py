@@ -88,11 +88,31 @@ def create_app() -> FastAPI:
     # 2. Health & Status
     @app.get("/api/v1/health")
     async def health_check():
+        gateway_health = workflow_runner.gateway.check_health()
         return {
             "status": "healthy",
             "sovereign_air_gapped": True,
             "external_egress_count": 0,
             "version": "2.4.0",
+            "gateway_mode": gateway_health.get("mode", "live"),
+            "local_model_online": gateway_health.get("overall_healthy", False),
+            "healthy_providers_count": gateway_health.get("healthy_providers_count", 0),
+            "total_providers_count": gateway_health.get("total_providers_count", 0),
+        }
+
+    @app.get("/api/v1/gateway/status")
+    async def get_gateway_status():
+        """Returns live status of registered local models, endpoints, and health."""
+        return workflow_runner.gateway.get_gateway_status()
+
+    @app.get("/api/v1/models")
+    async def list_available_models():
+        """Lists all registered model profiles and their operational parameters."""
+        status = workflow_runner.gateway.get_gateway_status()
+        return {
+            "mode": status.get("mode"),
+            "air_gapped": True,
+            "models": status.get("providers", {}),
         }
 
     # 3. Sovereignty Monitor Endpoints

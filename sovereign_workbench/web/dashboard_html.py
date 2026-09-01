@@ -63,6 +63,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         </div>
 
         <div class="flex items-center space-x-4">
+            <!-- ACTIVE LOCAL MODEL BADGE -->
+            <div id="model-provider-badge" class="flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-xs font-medium cursor-pointer hover:border-slate-500 transition" onclick="checkGatewayStatus()">
+                <span id="model-status-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                <span id="model-provider-text" class="text-slate-300 font-mono">Checking Local Model...</span>
+            </div>
+
             <!-- SOVEREIGNTY BADGE -->
             <div id="sovereignty-badge" class="flex items-center space-x-2.5 px-3.5 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-500/50 text-emerald-400 text-xs font-medium glowing-badge cursor-pointer hover:bg-emerald-900/60 transition" onclick="runEgressProbe()">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -78,6 +84,18 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         </div>
     </header>
 
+    <!-- OFFLINE MODEL WARNING BANNER -->
+    <div id="model-offline-banner" class="hidden mx-4 mt-3 p-3.5 bg-amber-950/90 border border-amber-500/60 rounded-xl text-xs text-amber-200 flex items-center justify-between max-w-[1720px] mx-auto">
+        <div class="flex items-center space-x-3">
+            <svg class="w-5 h-5 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <div>
+                <span class="font-bold text-amber-300">Local Model Offline:</span>
+                <span id="offline-banner-msg">No local model daemon detected on 127.0.0.1:11434 (Ollama) or 127.0.0.1:8000 (vLLM). Run <code class="bg-amber-900/60 px-1.5 py-0.5 rounded text-white font-mono">ollama serve</code> to activate live local inference.</span>
+            </div>
+        </div>
+        <button onclick="checkGatewayStatus()" class="text-xs bg-amber-800 hover:bg-amber-700 text-white font-medium px-3 py-1 rounded-lg border border-amber-600 transition">Re-check</button>
+    </div>
+
     <!-- MAIN 3-PANEL GRID -->
     <main class="flex-1 grid grid-cols-12 gap-4 p-4 max-w-[1720px] mx-auto w-full">
         
@@ -88,16 +106,16 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             <div class="glass-panel rounded-xl p-4 flex flex-col space-y-3">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
                     <span>Task Specification</span>
-                    <span class="text-brand-500">Local Mode</span>
+                    <span id="task-mode-tag" class="text-brand-500 font-mono">LIVE LOCAL</span>
                 </h2>
                 
                 <div>
                     <label class="text-xs text-slate-400 mb-1 block">Model Capability Profile</label>
                     <select id="model-profile-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-brand-500">
-                        <option value="offline_mock" selected>Offline Mock Provider (Deterministic CI/CD)</option>
-                        <option value="fast_general">Fast General (Llama-3.2-3B / Qwen2.5)</option>
-                        <option value="deep_reasoner_coder">Deep Reasoner &amp; Coder (DeepSeek-R1 / Qwen)</option>
-                        <option value="vision">Vision OCR (Qwen2-VL / Llama-3.2-Vision)</option>
+                        <option value="fast_general" selected>Fast General (Local Ollama: Llama-3.2-3B / Qwen2.5)</option>
+                        <option value="deep_reasoner_coder">Deep Reasoner &amp; Coder (Local vLLM: DeepSeek-R1 / Qwen)</option>
+                        <option value="vision">Vision OCR (Local Ollama: Llama-3.2-Vision / Qwen2-VL)</option>
+                        <option value="offline_mock">Offline Mock Provider (CI/CD Test Only)</option>
                     </select>
                 </div>
 
@@ -402,6 +420,50 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/></svg><span>Execute Sovereign Workflow</span>`;
             }
         }
+
+        async function checkGatewayStatus() {
+            try {
+                const res = await fetch('/api/v1/gateway/status');
+                if (!res.ok) throw new Error('Status endpoint returned ' + res.status);
+                const data = await res.json();
+                
+                const dot = document.getElementById('model-status-dot');
+                const text = document.getElementById('model-provider-text');
+                const banner = document.getElementById('model-offline-banner');
+                const modeTag = document.getElementById('task-mode-tag');
+
+                if (data.mode === 'test') {
+                    dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                    text.innerText = 'TEST MOCK (Offline Deterministic)';
+                    text.className = 'text-amber-300 font-mono';
+                    if (modeTag) modeTag.innerText = 'TEST MOCK';
+                    if (banner) banner.classList.add('hidden');
+                } else if (data.overall_healthy) {
+                    dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                    text.innerText = `LIVE: Ollama (${data.healthy_providers_count}/${data.total_providers_count} Online)`;
+                    text.className = 'text-emerald-400 font-mono';
+                    if (modeTag) modeTag.innerText = 'LIVE LOCAL';
+                    if (banner) banner.classList.add('hidden');
+                } else {
+                    dot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
+                    text.innerText = 'LIVE: Local Model Offline';
+                    text.className = 'text-rose-400 font-mono';
+                    if (modeTag) modeTag.innerText = 'OFFLINE';
+                    if (banner) banner.classList.remove('hidden');
+                }
+            } catch (e) {
+                const dot = document.getElementById('model-status-dot');
+                const text = document.getElementById('model-provider-text');
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+                if (text) text.innerText = 'Gateway Standby';
+            }
+        }
+
+        // Initialize status checks on load
+        window.addEventListener('DOMContentLoaded', () => {
+            checkGatewayStatus();
+            setInterval(checkGatewayStatus, 10000);
+        });
     </script>
 </body>
 </html>

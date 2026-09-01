@@ -55,6 +55,16 @@ class BaseLLMProvider(ABC):
         """Check if the model provider backend is online and reachable."""
         pass
 
+    def get_info(self) -> dict:
+        """Returns metadata information about the provider."""
+        return {
+            "profile": self.profile.value,
+            "provider_class": self.__class__.__name__,
+            "endpoint_url": self.endpoint_url,
+            "is_healthy": self.check_health(),
+            "is_mock": self.endpoint_url == "offline://mock",
+        }
+
     def estimate_tokens(self, text: str) -> int:
         """Heuristic token estimation: ~1.3 tokens per word, plus punctuation weighting."""
         if not text:
