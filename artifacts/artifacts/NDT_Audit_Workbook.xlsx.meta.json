@@ -1,0 +1,13 @@
+{
+  "artifact_id": "ART_XLSX_3881348E",
+  "filename": "artifacts\\NDT_Audit_Workbook.xlsx",
+  "filepath": "C:\\Users\\Shreyansh Agrawal\\.gemini\\antigravity\\scratch\\sih\\artifacts\\artifacts\\NDT_Audit_Workbook.xlsx",
+  "mime_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "file_size_bytes": 7636,
+  "sha256_hash": "3881348efb5ed6961ddac0b876d5ed7f2438847373878590347f4b1ffbbcb5c9",
+  "generated_at": "2026-09-01T06:01:10.631300+00:00",
+  "generating_agent": "Sovereign_AI_Workbench",
+  "source_documents": [],
+  "citations_count": 0,
+  "provenance_chunks": []
+}
