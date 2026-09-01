@@ -1,18 +1,13 @@
-# Dispatch: Survey Explorer 2 (R3 & R4 Focus)
+## 2026-09-01T11:07:09Z
+You are Explorer 2 (Integration & Architecture Explorer) for the Sovereign AI Workbench enhancement task.
+Your working directory is: C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_2
+Project root: C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih
+Authoritative request file: C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\ORIGINAL_REQUEST.md
 
-## Objective
-Analyze ORIGINAL_REQUEST.md, system capabilities, and technical architecture for:
-- R3: Local RAG & Multimodal Pipeline (hybrid dense+BM25 sparse retrieval, layout-aware PDF extraction, local OCR/vision processing for scans/diagrams, strict chunk provenance citation).
-- R4: Sandboxed Tools & Real Deliverables Generation (isolated Python code execution sandbox with non-root/restricted constraints, timeout, stdout/stderr capture, deterministic document generation producing real .docx, .xlsx, code artifacts).
-
-## Scope Boundaries
-Read-only investigation and architectural mapping. Do NOT write production source code.
-
-## Requirements
-Produce a comprehensive architectural analysis and feature breakdown in your working directory `analysis.md` and complete handoff in `handoff.md`.
-Include:
-- Ingestion, indexing, and hybrid retrieval architecture
-- Layout-aware PDF and scanned image processing strategy (pure local offline / mockable)
-- Chunk provenance data structure linking chunks to final document notes
-- Sandbox isolation architecture, process management, timeout & error repair loop
-- Deterministic document generation specs (.docx approval notes, .xlsx spreadsheets)
+Instructions:
+1. First, read C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\ORIGINAL_REQUEST.md.
+2. Investigate existing integration points, data models, chunk schemas, provenance formats, sovereignty monitor/socket interceptors, and error handling mechanisms across C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih.
+3. Identify how the new sandbox, AST security visitor, repair loop, .docx generator, and .xlsx generator should interface with existing workbench components.
+4. Define concrete interface signatures (classes, functions, data structures, return values, error types) for each module.
+5. Record your findings and interface specifications in C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_2\survey_integration.md and write your handoff.md.
+6. When complete, send a message to parent. Maintain progress.md with timestamps.

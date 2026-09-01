@@ -59,6 +59,20 @@ class SinglePassRepairEngine:
     Automated repair engine that diagnoses runtime failures and generates targeted single-pass fixes.
     """
 
+    SAFE_REPAIR_MODULES: List[str] = [
+        "math",
+        "json",
+        "re",
+        "datetime",
+        "time",
+        "statistics",
+        "itertools",
+        "collections",
+        "random",
+        "decimal",
+        "fractions",
+    ]
+
     def __init__(self, executor: Optional[SandboxExecutor] = None):
         self.executor = executor or SandboxExecutor()
 
@@ -117,8 +131,7 @@ class SinglePassRepairEngine:
             missing_name_match = re.search(r"name '([A-Za-z0-9_]+)' is not defined", error_msg)
             if missing_name_match:
                 name = missing_name_match.group(1)
-                common_modules = ["math", "json", "re", "os", "sys", "time", "datetime", "statistics", "itertools", "collections"]
-                if name in common_modules:
+                if name in self.SAFE_REPAIR_MODULES:
                     logger.info(f"Repair: Adding missing import 'import {name}'")
                     return f"import {name}\n" + code
 

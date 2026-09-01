@@ -1,48 +1,50 @@
-# BRIEFING — 2026-09-01T10:31:50+05:30
+# BRIEFING — 2026-09-01T11:09:50Z
 
 ## Mission
-Perform deep architectural survey and technical specification for R1 (Local Model Gateway & Adaptive LLM Efficiency Engine) and R2 (Agent Orchestrator & State Machine) for the air-gapped sovereign AI workbench.
+Investigate Sovereign AI Workbench repository: full codebase structure, existing modules, tests/health, code execution/sandbox, repair/diagnostic, doc generation (.docx/.xlsx), chunk provenance, and document in survey_codebase.md and handoff.md.
 
 ## 🔒 My Identity
 - Archetype: explorer
-- Roles: survey, analysis, synthesis
+- Roles: Codebase & Test Explorer
 - Working directory: C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_1
-- Original parent: 6476ae1e-03e1-4cdb-ac7d-dfdde7c34b55
-- Milestone: M0 - Technical Survey & Architecture Design
+- Original parent: 2abfcf5a-acc0-4154-9fa1-54f20ef51780
+- Milestone: codebase_and_test_survey
 
 ## 🔒 Key Constraints
-- Read-only investigation — do NOT implement source code files outside agent metadata directory
-- Target requirements: R1 (Local Model Gateway & Efficiency Engine) and R2 (Agent Orchestrator & State Machine)
-- Must produce detailed component specifications, algorithms, mathematical models, state machine schemas, mock providers, and verification methods
+- Read-only investigation — do NOT modify project source code (only write to .agents/explorer_survey_1/)
+- Must provide exact file paths, line numbers, and evidence chains.
 
 ## Current Parent
-- Conversation ID: 6476ae1e-03e1-4cdb-ac7d-dfdde7c34b55
-- Updated: 2026-09-01T10:31:50+05:30
+- Conversation ID: 2abfcf5a-acc0-4154-9fa1-54f20ef51780
+- Updated: not yet
 
 ## Investigation State
 - **Explored paths**:
-  - `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\ORIGINAL_REQUEST.md`
-  - `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_1\DISPATCH.md`
-  - Python runtime environment (Python 3.11.9, FastAPI 0.136, Pydantic v2 2.13.3, Scikit-learn 1.7.1, NumPy 2.3.1, Pandas 2.3.1, Node v24.15.0).
+  - `ORIGINAL_REQUEST.md`, `PROJECT.md`, `TEST_INFRA.md`
+  - `sovereign_workbench/common/` (`schemas.py`, `errors.py`, `logger.py`)
+  - `sovereign_workbench/efficiency/` (`accounting.py`, `compressor.py`, `context_pruner.py`, `optimizer_pipeline.py`, `semantic_dedup.py`, `zero_llm_engine.py`)
+  - `sovereign_workbench/gateway/` (`gateway_service.py`, `local_providers.py`, `mock_provider.py`, `provider_base.py`, `router.py`)
+  - `sovereign_workbench/monitor/` (`socket_interceptor.py`, `sovereignty_auditor.py`)
+  - `sovereign_workbench/orchestrator/` (`safeguards.py`, `state_machine.py`, `workflow_runner.py`)
+  - `sovereign_workbench/rag/` (`chunking.py`, `hybrid_retriever.py`, `multimodal_parser.py`, `provenance.py`, `synthetic_industrial_data.py`, `tag_normalizer.py`)
+  - `sovereign_workbench/sandbox/` (`ast_security.py`, `deliverable_gen.py`, `executor.py`, `repair_loop.py`)
+  - `sovereign_workbench/web/` (`api_service.py`, `dashboard_html.py`)
+  - `tests/` (`run_all_tests.py`, 21 unit test files, 9 integration test files)
 - **Key findings**:
-  - Unified Local Model Gateway designed with 4 model profiles (`FAST_GENERAL`, `DEEP_REASONER_CODER`, `VISION`, and `OFFLINE_MOCK`).
-  - Standalone Offline Mock Provider designed with deterministic pattern matching, tool calling, and token counting for hermetic test execution.
-  - Adaptive LLM Efficiency Engine formulated with:
-    1. Zero-LLM Deterministic Tool Avoidance (safe AST arithmetic evaluator, regex transformers, tabular pandas executors with 0 tokens and 0 LLM calls).
-    2. AST Code Pruning & Document Boilerplate Pruning.
-    3. TF-IDF / Cosine Semantic Deduplication merging overlapping retrieved chunks with unified provenance.
-    4. Task-Aware Dynamic Compression achieving $\ge 40\%$ (and up to $70\%$) token reduction while preserving exact clause IDs, formulas, and parameters.
-    5. Token & Latency Accounting Ledger.
-  - Explicit 8-state deterministic FSM (`RECEIVED`, `CLASSIFY`, `PLAN`, `PREPARE`, `OPTIMIZE`, `EXECUTE`, `REVIEW`, `COMPLETE`) with formal transition matrix, cryptographic state-action cycle detection, call budgets, step caps, and single-pass automated code repair.
-- **Unexplored areas**:
-  - Implementation of production modules (to be executed in subsequent implementation milestones by coder agents).
+  - Test suite has 190 tests across 30 files; passes 100% green in ~10.43s.
+  - Zero-egress socket interceptor verified active.
+  - Deliverables generator produces valid ECMA-376 OpenXML `.docx` Approval Notes and multi-sheet `.xlsx` workbooks with SHA-256 `.meta.json` sidecars.
+  - Sandbox executor has AST visitor blocking prohibited imports, dynamic calls, and OS syscalls.
+  - Single-pass automated repair fixes 5 major runtime/syntax bug categories.
+- **Unexplored areas**: None within the scope of codebase and test survey.
 
 ## Key Decisions Made
-- Established Pydantic v2 data models for `GatewayRequest`, `GatewayResponse`, `TaskContext`, `TaskPlan`, `EfficiencyAuditEntry`, and `StateTransitionEvent`.
-- Selected safe AST evaluation (`ast.parse(mode='eval')` with operator whitelisting) for Zero-LLM mathematical execution.
-- Standardized offline mock provider on prompt pattern matching and deterministic response generation to enable standalone verification.
+- Executed and validated full test suite via `python tests/run_all_tests.py`.
+- Formulated comprehensive architectural and test analysis in `survey_codebase.md`.
 
 ## Artifact Index
-- `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_1\analysis.md` — Comprehensive architectural specification for R1 & R2
+- `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_1\DISPATCH.md` — Dispatch log
+- `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_1\BRIEFING.md` — Situational awareness
+- `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_1\progress.md` — Progress heartbeat
+- `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_1\survey_codebase.md` — Comprehensive survey report
 - `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_1\handoff.md` — 5-component handoff report
-- `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_1\progress.md` — Progress tracker & heartbeat

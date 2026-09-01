@@ -1,24 +1,49 @@
-# E2E Test Infra: Sovereign AI Workbench Phase 3
+# E2E Test Infra: Sovereign AI Workbench
 
 ## Test Philosophy
-- Opaque-box, requirement-driven, 100% air-gapped offline test verification.
-- Zero external socket egress enforced by active `SovereigntySocketInterceptor`.
-- Quantitative precision gating for industrial search and zero regression on existing 142-test baseline.
+- Opaque-box, requirement-driven. No dependency on implementation design.
+- Methodology: Category-Partition + BVA + Pairwise + Workload Testing.
+- Air-Gap Sovereignty: Strict 0 external network egress verification on all runs.
 
-## Feature Inventory & Test Coverage
-| # | Feature | Source (Requirement) | Tier 1 (Unit) | Tier 2 (Boundary) | Tier 3 (Integration) | Tier 4 (E2E & Stress) |
-|---|---------|----------------------|:-------------:|:-----------------:|:--------------------:|:---------------------:|
-| 18 | Industrial P&ID Drawing Intelligence | ORIGINAL_REQUEST §R1 | 5 | 5 | ✓ | ✓ |
-| 19 | Advanced Hierarchical SOP Engine & Tag Normalizer | ORIGINAL_REQUEST §R2 | 5 | 5 | ✓ | ✓ |
-| 20 | Golden Datasets & Quantitative Stress Harness | ORIGINAL_REQUEST §R3 | 5 | 5 | ✓ | ✓ (P@3 >= 95%, MRR >= 0.90) |
+## Feature Inventory Coverage (Tiers 1-4)
+| # | Feature | Source (Requirement) | Tier 1 (Coverage) | Tier 2 (Boundary) | Tier 3 (Pairwise) | Tier 4 (Scenario) |
+|---|---------|----------------------|:-----------------:|:-----------------:|:-----------------:|:-----------------:|
+| 1 | AST Security Module & Dynamic Call Blocking | ORIGINAL_REQUEST §R1 | 5 | 5 | ✓ | ✓ |
+| 2 | Sandbox Process Isolation & Timeout Bounds | ORIGINAL_REQUEST §R1 | 5 | 5 | ✓ | ✓ |
+| 3 | Single-Pass Traceback Diagnosis & Repair | ORIGINAL_REQUEST §R2 | 5 | 5 | ✓ | ✓ |
+| 4 | Pure Python ECMA-376 .docx Deliverables | ORIGINAL_REQUEST §R3 | 5 | 5 | ✓ | ✓ |
+| 5 | Multi-Sheet .xlsx Audit Workbooks & Formulas | ORIGINAL_REQUEST §R3 | 5 | 5 | ✓ | ✓ |
+| 6 | Air-Gap Socket Interceptor & Cryptographic Audit | ORIGINAL_REQUEST §R4 | 5 | 5 | ✓ | ✓ |
 
-## Golden Demonstration Datasets
-1. **Dataset A (High-Noise Scanned NDT Report)**: 12-point Ultrasonic Thickness grid, Magnetic Particle (MT) weld seam crack indication (`W-01-SH1`, 4.2mm HAZ defect), Radiographic (RT) weld defect log (`W-01-A` LOP), OCR confusion noise.
-2. **Dataset B (Complex P&ID Diagram)**: Crude Distillation Unit (`UNIT-10`) with 8 equipment entities (`F-101`, `C-101`, `E-101A/B`, `V-102`, `P-101A/B`, `K-101A`), 7 process lines, 4 ISA-5.1 control loops (`LOOP-101` Flow, `LOOP-201` Pressure, `LOOP-102` Level, `LOOP-301` Temperature), 2 ESD safety interlocks (`ESD-XV-204`, `PSV-301`), and normalized coordinate bounding boxes $[0..1000]$.
-3. **Dataset C (Multi-Page OISD / ASME Standard)**: OISD-118 Table 1.1 safety separation distance matrix, Clause 1.4 fire water protection, ASME B31.3 Clause 304.1.2 straight pipe wall thickness formula, Table 2.1 allowable stresses, and Table 2.2 weld imperfection limits.
+## Test Architecture
+- **Master Test Runner**: `tests/run_all_tests.py`
+  - Discovers and runs all 190 tests across `tests/unit` and `tests/integration`.
+  - Pass/Fail semantics: All tests must return exit code 0, 0 failures, 0 errors.
+- **Unit Test Directory**: `tests/unit/`
+  - `test_ast_security.py`: Prohibited imports, dunder attributes, OS system calls, whitelist modules.
+  - `test_sandbox_executor.py`: Subprocess isolation, timeout termination, memory/buffer limits.
+  - `test_single_pass_repair.py`: Traceback parsing, heuristic repairs for NameError, TypeError, KeyError, ZeroDivisionError, SyntaxError.
+  - `test_deliverables_generation.py`: PureDocxOpenXMLBuilder, XlsxWorkbookBuilder, DeliverableManager, sidecars.
+  - `test_sovereignty_monitor.py`: Socket interceptor, loopback whitelist, hash chaining, egress probe.
+  - `test_provenance.py`, `test_hierarchical_chunking.py`, `test_tag_normalizer.py`, `test_multimodal_parser.py`: Industrial RAG subsystems.
+- **Integration Test Directory**: `tests/integration/`
+  - `test_e2e_workbench_workflow.py`: End-to-end multi-step workflow.
+  - `test_sandbox_repair_e2e.py`: Sandbox + Repair loop end-to-end integration.
+  - `test_deliverables_end_to_end.py`: End-to-end document and workbook generation.
+  - `test_industrial_rag_evaluation.py`: Precision@3, MRR@10, citation coverage, zero socket leak verification.
 
-## Quantitative Benchmark Thresholds
-- **Top-3 Precision ($P@3$)**: $\ge 95.0\%$ across 30 golden industrial queries.
-- **Mean Reciprocal Rank ($MRR@10$)**: $\ge 0.90$.
-- **Test Pass Rate**: 100% (0 failures, 0 errors across 142 existing tests + all new Phase 3 tests).
-- **Network Egress**: 0 outbound external socket connection attempts.
+## Real-World Application Scenarios (Tier 4)
+| # | Scenario | Features Exercised | Complexity |
+|---|----------|--------------------|------------|
+| 1 | Refinery Distillation Column Inspection Audit (.docx + .xlsx) | F18–F29, F30–F33 | High |
+| 2 | Malicious Code Injection & Infinite Loop Quarantine | F01–F10, F30–F32 | High |
+| 3 | Automated Script Self-Healing & Bounded Verification | F06–F17 | Medium |
+| 4 | Air-Gapped Zero-Egress Network Penetration Probe | F30–F33 | High |
+| 5 | Full Multimodal Industrial RAG Pipeline & Deliverable Synthesis | F01–F33 | High |
+
+## Coverage Summary
+- Total Test Cases: 190
+- Pass Rate: 100% Green (190 / 190)
+- Failures: 0
+- Errors: 0
+- External Sockets Leaked: 0

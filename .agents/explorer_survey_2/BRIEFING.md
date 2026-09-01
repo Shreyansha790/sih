@@ -1,40 +1,51 @@
-# BRIEFING — 2026-09-01T05:02:50Z
+# BRIEFING — 2026-09-01T11:10:00Z
 
 ## Mission
-Perform a deep technical survey and detailed component specifications for R3 (Local RAG & Multimodal Pipeline) and R4 (Sandboxed Tools & Real Deliverables Generation) for the sovereign AI workbench.
+Investigate integration architecture, data models, chunk schemas, provenance formats, socket interceptors, and error handling mechanisms in the Sovereign AI Workbench to specify concrete interfaces for sandboxing, AST security, repair loop, and docx/xlsx generators.
 
 ## 🔒 My Identity
 - Archetype: explorer
-- Roles: technical survey, component architecture, deep dive R3 & R4
+- Roles: Integration & Architecture Explorer
 - Working directory: C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_2
-- Original parent: 6476ae1e-03e1-4cdb-ac7d-dfdde7c34b55
-- Milestone: Survey Phase
+- Original parent: 2abfcf5a-acc0-4154-9fa1-54f20ef51780
+- Milestone: survey
 
 ## 🔒 Key Constraints
-- Read-only investigation — do NOT implement production code
-- Pure offline / air-gapped sovereign capability design
-- Exact chunk provenance schema linking deliverable claims to source documents
-- Offline / mockable vision and OCR support
-- Cross-platform / Windows sandbox isolation with AST safety & repair loop
-- Deterministic document generation (.docx, .xlsx)
+- Read-only investigation — do NOT modify application source code during survey
+- Must define concrete interface signatures (classes, functions, data structures, return values, error types)
+- Maintain 5-component handoff report (handoff.md) and progress.md
 
 ## Current Parent
-- Conversation ID: 6476ae1e-03e1-4cdb-ac7d-dfdde7c34b55
-- Updated: 2026-09-01T05:02:50Z
+- Conversation ID: 2abfcf5a-acc0-4154-9fa1-54f20ef51780
+- Updated: 2026-09-01T11:10:00Z
 
 ## Investigation State
-- **Explored paths**: `ORIGINAL_REQUEST.md`, `DISPATCH.md`, Python/Node environment, pip libraries (`pypdf`, `xlsxwriter`, `numpy`, `scikit-learn`, `psutil`, `pywin32`).
-- **Key findings**: System has Python 3.11.9, Node 24.15.0, `pypdf`, `xlsxwriter`, `numpy`, `scikit-learn`. Designed pure-Python OpenXML `.docx` generator and BM25/vector indices for 100% offline self-containment.
-- **Unexplored areas**: None within R3/R4 scope.
+- **Explored paths**:
+  - `sovereign_workbench/common/schemas.py`
+  - `sovereign_workbench/common/errors.py`
+  - `sovereign_workbench/monitor/socket_interceptor.py`
+  - `sovereign_workbench/monitor/sovereignty_auditor.py`
+  - `sovereign_workbench/rag/provenance.py`
+  - `sovereign_workbench/rag/chunking.py`
+  - `sovereign_workbench/sandbox/ast_security.py`
+  - `sovereign_workbench/sandbox/executor.py`
+  - `sovereign_workbench/sandbox/repair_loop.py`
+  - `sovereign_workbench/sandbox/deliverable_gen.py`
+  - `sovereign_workbench/orchestrator/state_machine.py`
+  - `sovereign_workbench/orchestrator/workflow_runner.py`
+  - `sovereign_workbench/web/api_service.py`
+  - `tests/run_all_tests.py` & unit tests in `tests/unit/`
+- **Key findings**:
+  - 190/190 master tests passing.
+  - Defined concrete interface contracts for AST security, sandboxing, single-pass repair, .docx / .xlsx deliverable generation, and sovereignty interceptors.
+- **Unexplored areas**: None for this milestone.
 
 ## Key Decisions Made
-- Specified hierarchical chunking with parent breadcrumbs and deterministic chunk IDs.
-- Specified hybrid RAG fusing BM25Okapi and dense embeddings via Reciprocal Rank Fusion ($k=60$).
-- Specified AST safety visitor + Win32 Job Object / POSIX rlimit sandbox with single-pass error repair loop.
-- Specified deterministic `.docx` and `.xlsx` generators with full provenance traceability matrices.
+- Authored comprehensive architectural integration report: `survey_integration.md`.
+- Authored self-contained 5-component `handoff.md`.
 
 ## Artifact Index
-- `analysis.md` — Complete technical architecture and specifications for R3 & R4
-- `handoff.md` — 5-component self-contained handoff report
-- `progress.md` — Liveness heartbeat and milestone tracking
-- `DISPATCH.md` — Dispatch prompt instructions
+- survey_integration.md — Comprehensive integration & interface architecture report
+- handoff.md — Standard 5-component handoff report
+- progress.md — Liveness & heartbeat log
+- DISPATCH.md — Dispatch log

@@ -1,41 +1,65 @@
-# Handoff Report: Survey Explorer 2 (R3 & R4 Focus)
+# Handoff Report — Explorer 2 (Integration & Architecture Explorer)
 
 ## 1. Observation
-- **Original Request & Constraints**:
-  - `ORIGINAL_REQUEST.md:21-29`: Defined Requirement R3 (Local RAG & Multimodal Pipeline: local ingestion and hybrid retrieval with dense embedding + BM25 sparse search, layout-aware PDF extraction, local OCR/vision for scans/drawings, strict chunk provenance citations) and Requirement R4 (Sandboxed Tools & Real Deliverables Generation: isolated Python execution sandbox with non-root/restricted constraints, timeout enforcement, stdout/stderr capture, deterministic document generation for `.docx` approval notes and `.xlsx` workbooks).
-  - `ORIGINAL_REQUEST.md:41-45`: Defined acceptance criteria including end-to-end multi-step task execution (synthetic scanned inspection report + SOP -> analysis -> valid `.docx` approval note created), sandbox coding task with automated single-pass repair on failure, and local RAG retrieval with exact chunk provenance.
-- **Environment Tooling & Installed Libraries**:
-  - Python version: `Python 3.11.9` (`run_command` verified).
-  - Node.js version: `v24.15.0` (`run_command` verified).
-  - Installed packages (`pip list` output): `pypdf 6.14.2`, `xlsxwriter 3.2.9`, `pandas 2.3.1`, `numpy 2.3.1`, `scikit-learn 1.7.1`, `scipy 1.16.1`, `pillow 11.3.0`, `fastapi 0.136.0`, `uvicorn 0.44.0`, `pydantic 2.13.3`, `psutil 7.0.0`, `pywin32 310`, `lxml 6.1.1`.
-  - `python-docx` was absent in base environment, demonstrating the necessity of providing both a native pure-Python OpenXML `.docx` generator and an optional `python-docx` bridge to guarantee zero-dependency execution.
-- **Artifacts Produced**:
-  - `analysis.md`: Detailed architectural design, mathematical models (BM25, RRF fusion), security AST visitor, sandbox controller, `.docx`/`.xlsx` schemas, and Pydantic API data contracts.
+
+- **Project Root**: `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih`
+- **Master Test Run Execution Command**: `python tests/run_all_tests.py`
+  - Output verbatim: `Ran 190 tests in 10.197s. OK. Total Tests Run: 190, Passed: 190, Failures: 0, Errors: 0. [PASSED] ALL SOVEREIGN WORKBENCH TESTS PASSED SUCCESSFULLY!`
+- **Architecture and Schemas**:
+  - `sovereign_workbench/common/schemas.py`: (867 lines) contains data contracts: `DocumentChunk` (lines 255-269), `ProvenanceCitation` (lines 271-282), `ArtifactMetadata` (lines 413-426), `DocxGenerationRequest` (lines 384-394), `XlsxGenerationRequest` (lines 403-411), `SandboxExecRequest` (lines 354-361), `SandboxExecResult` (lines 363-375), `HierarchicalSOPChunk` (lines 775-827).
+  - `sovereign_workbench/common/errors.py`: (124 lines) defines error hierarchy rooted in `WorkbenchBaseError`, including `SovereigntyViolationError` (line 53), `SandboxSecurityError` (line 65), `SandboxExecutionError` (line 70), `SandboxTimeoutError` (line 75), and `DeliverableError` (line 120).
+  - `sovereign_workbench/monitor/socket_interceptor.py`: (147 lines) implements `SovereigntySocketInterceptor` monkeypatching `socket.socket.connect` and `socket.socket.connect_ex` with loopback whitelist (`127.0.0.0/8`, `::1/128`, `localhost`).
+  - `sovereign_workbench/monitor/sovereignty_auditor.py`: (205 lines) implements `SovereigntyAuditor` with SHA-256 genesis hash chain (`0000000000000000000000000000000000000000000000000000000000000000`), egress probing, and compliance certification.
+  - `sovereign_workbench/sandbox/ast_security.py`: (157 lines) implements `ASTSecurityVisitor` (lines 15-124) with forbidden module set (lines 20-38), forbidden calls (lines 40-45), forbidden attributes (lines 47-54), forbidden os calls (lines 56-78), and static inspector `ASTSecurityInspector` (lines 125-157).
+  - `sovereign_workbench/sandbox/executor.py`: (172 lines) implements `SandboxExecutor` (lines 24-172) with environment sanitization (`_sanitize_env`, lines 33-57), temporary directory isolation, `subprocess.Popen` execution, CPU timeout killing, and 100 KB buffer capping.
+  - `sovereign_workbench/sandbox/repair_loop.py`: (180 lines) implements `TracebackParser` (lines 16-55) and `SinglePassRepairEngine` (lines 57-180) handling missing imports (`math`, `json`, `re`, `datetime`, `statistics`), type conversion, dictionary key errors, zero division, and syntax missing colons.
+  - `sovereign_workbench/sandbox/deliverable_gen.py`: (563 lines) implements `PureDocxOpenXMLBuilder` (lines 31-223), `XlsxWorkbookBuilder` (lines 225-371), and `DeliverableManager` (lines 373-437 / 499-563) producing `.docx` OpenXML archives, multi-sheet `.xlsx` workbooks, and `.meta.json` sidecars with SHA-256 checksums.
+  - `sovereign_workbench/orchestrator/state_machine.py`: (212 lines) implements 8-state FSM (`RECEIVED`, `CLASSIFY`, `PLAN`, `PREPARE`, `OPTIMIZE`, `EXECUTE`, `REVIEW`, `COMPLETE`/`FAILED`).
+  - `sovereign_workbench/orchestrator/workflow_runner.py`: (356 lines) orchestrates the end-to-end flow connecting RAG retrieval, sandbox execution, and deliverable creation.
+  - `sovereign_workbench/web/api_service.py`: (220 lines) FastAPI service exposing REST and SSE streaming endpoints for workflow execution, sandbox execution, RAG, deliverables, and sovereignty monitoring.
 
 ## 2. Logic Chain
-1. **Air-Gapped Sovereign Invariant**: Because the workbench operates in an air-gapped environment with 0 external network egress, all retrieval and document processing must execute locally without cloud APIs (e.g. OpenAI/Anthropic/Pinecone/AWS Textract).
-2. **Hybrid RAG Precision**: Engineering SOPs require exact keyword matching (for clause IDs like `Clause 4.2.1` and tolerance codes like `NDT-702`) alongside conceptual matching (e.g., "high temperature tolerance"). Therefore, a hybrid retrieval engine combining BM25Okapi sparse scoring with dense vector embeddings (using Reciprocal Rank Fusion, $k=60$) was designed to guarantee both lexical and semantic precision.
-3. **Exact Provenance Traceability**: To prevent hallucination and support regulatory auditing, each chunk is assigned a deterministic ID (`DOC_{hash[:8]}_P{page}_C{index}`) with character offsets and hierarchical section breadcrumbs. The `.docx` and `.xlsx` generators directly incorporate these citations (`[Doc: <name>, Sec: <section>, P.<page>, Chunk: <id>]`) into findings tables and provenance sheets.
-4. **Multimodal Intelligence & Mockability**: Layout-aware PDF extraction uses `pypdf` with bounding coordinate tracking, while scanned inspection reports use Pillow/NumPy preprocessing with a local vision model/OCR. A synthetic report generator and mock OCR provider ensure automated test suites pass without GPU/Tesseract dependencies.
-5. **Execution Sandboxing & Single-Pass Repair**: Untrusted generated code must not breach host security. An AST security visitor blocks dangerous modules (`subprocess`, `socket`, `ctypes`, `os.system`, `eval`, `__import__`). The sandbox executes in isolated temporary directories with environment variable scrubbing, 10-second timeout, and 512MB RAM limits (via Win32 Job Objects on Windows and `rlimit` on POSIX). When runtime errors occur, a diagnostic parser extracts the traceback and line numbers for a single-pass automatic repair loop before re-execution.
-6. **Real Deliverables Integrity**: The system generates binary, non-corrupted `.docx` approval notes (with agency headers, metadata, findings tables, and status badges) and `.xlsx` multi-sheet workbooks (with summary KPIs, dynamic Excel formulas `=IF(...)`, conditional formatting, and provenance sheets) using `xlsxwriter` and native OpenXML structures.
+
+1. **Integration Surface Analysis**: The workbench architecture isolates untrusted script execution via `ASTSecurityInspector` -> `SandboxExecutor` -> `SinglePassRepairEngine`.
+2. **Deterministic Deliverables Contract**: `DeliverableManager` produces standard ECMA-376 OpenXML archives (`.docx`) and multi-sheet workbooks (`.xlsx`) that consume `ProvenanceCitation` citations directly generated by `ProvenanceRegistry` and `HierarchicalChunker`.
+3. **Air-Gap Network Sovereignty**: `SovereigntySocketInterceptor` enforces zero egress by trapping all socket connects; any unapproved external network attempt raises `SovereigntyViolationError` and logs a tamper-evident SHA-256 block entry in `SovereigntyAuditor`.
+4. **Resilience & Repair**: `SinglePassRepairEngine` receives failing execution results, extracts exact line numbers and exception types via `TracebackParser`, applies heuristic AST/source repairs, and executes a bounded single-pass retry in the isolated sandbox.
+5. **End-to-End Consistency**: All 190 tests across unit and integration suites validate these exact interfaces with zero regressions and zero socket leaks.
 
 ## 3. Caveats
-- GPU acceleration for dense embeddings / local vision models is hardware-dependent; the architecture includes pure-Python/CPU fallbacks and deterministic test mocks to guarantee 100% functionality on any standard CPU machine.
-- Windows Job Objects require administrative privileges for certain advanced security token restrictions; standard memory/process limits and ephemeral directory isolation are utilized for maximum compatibility.
+
+- `xlsxwriter` package is used for multi-sheet `.xlsx` generation; if absent, a runtime error is raised. In pure zero-dependency environments, an XML-based fallback or ensuring `xlsxwriter` is bundled in the environment is assumed.
+- The single-pass repair engine is deliberately bounded to 1 retry attempt to guarantee execution budget limits and prevent infinite repair cycles.
 
 ## 4. Conclusion
-The technical architecture and specifications for Requirements R3 and R4 are complete, verified against local system capabilities, and documented in `analysis.md`. The design provides:
-- A hybrid dense/BM25 local RAG engine with exact chunk provenance.
-- Layout-aware PDF and multimodal scanned document processing with synthetic test mockability.
-- An AST-hardened, resource-bounded Python sandbox with single-pass automated error repair.
-- A deterministic deliverable generation engine producing professional, compliant `.docx` approval notes and `.xlsx` audit workbooks.
+
+The integration architecture and module interface contracts across sandbox execution, AST security inspection, single-pass automated error repair, ECMA-376 `.docx` generation, multi-sheet `.xlsx` generation, sovereignty socket interceptors, and RAG provenance citation tracking are fully mapped, rigorously defined, and documented in `.agents/explorer_survey_2/survey_integration.md`. The baseline codebase is 100% healthy (190/190 passing tests) and strictly air-gapped with 0 external network egress.
 
 ## 5. Verification Method
-1. **Inspect Analysis Specification**:
-   - View `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_2\analysis.md`.
-2. **Verify Architecture Alignment**:
-   - Check data contracts in Section 6 against `ORIGINAL_REQUEST.md` requirements R3 and R4.
-   - Verify that Pydantic models cover `DocumentChunk`, `ProvenanceCitation`, `SandboxExecRequest`, `SandboxExecResult`, `DocxGenerationRequest`, and `XlsxGenerationRequest`.
-3. **Verify Environment Primitives**:
-   - Run `python -c "import pypdf, xlsxwriter, numpy, sklearn, psutil; print('All R3/R4 dependencies verified')"` to confirm local execution capability.
+
+To independently verify all findings and test suite compliance:
+1. Run master test suite:
+   ```bash
+   python tests/run_all_tests.py
+   ```
+2. Verify AST security visitor unit tests:
+   ```bash
+   python -m unittest tests/unit/test_ast_security.py
+   ```
+3. Verify sandbox executor unit tests:
+   ```bash
+   python -m unittest tests/unit/test_sandbox_executor.py
+   ```
+4. Verify single-pass automated repair loop unit tests:
+   ```bash
+   python -m unittest tests/unit/test_single_pass_repair.py
+   ```
+5. Verify deliverable generation (.docx / .xlsx) unit tests:
+   ```bash
+   python -m unittest tests/unit/test_deliverables_generation.py
+   ```
+6. Verify sovereignty monitor unit tests:
+   ```bash
+   python -m unittest tests/unit/test_sovereignty_monitor.py
+   ```
+7. Invalidation Condition: Any test failure, unhandled socket leak, or schema mismatch between `DeliverableManager` and `ProvenanceRegistry`.

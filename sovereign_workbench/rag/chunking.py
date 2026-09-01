@@ -167,36 +167,29 @@ class HierarchicalChunker:
 
                 # If a single paragraph/table is larger than chunk_size, split by lines preserving table header
                 if p_tokens > self.chunk_size:
-                    prefix_header = ""
-                    if current_chunk_paragraphs:
-                        joined_curr = "\n\n".join(current_chunk_paragraphs).strip()
-                        lines_curr = [l.strip() for l in joined_curr.splitlines() if l.strip()]
-                        if all(l.startswith("#") for l in lines_curr) or len(joined_curr) < 60:
-                            prefix_header = joined_curr + "\n\n"
-                            current_chunk_paragraphs = []
-                            current_tokens = 0
-                        else:
-                            chunk_text = joined_curr
-                            chunks.append(
-                                DocumentChunk(
-                                    chunk_id=self._generate_chunk_id(doc_hash, page_number, chunk_idx),
-                                    doc_id=doc_id,
-                                    doc_name=doc_name,
-                                    doc_hash=doc_hash,
-                                    section_path=sec_path,
-                                    page_number=page_number,
-                                    chunk_index=chunk_idx,
-                                    start_char=sec_char_cursor,
-                                    end_char=sec_char_cursor + len(chunk_text),
-                                    token_count=self._estimate_tokens(chunk_text),
-                                    text=chunk_text,
-                                    metadata=metadata or {},
-                                )
+                    # If accumulated paragraphs are large, flush them as a separate chunk
+                    if current_chunk_paragraphs and current_tokens > (self.chunk_size - self.chunk_overlap):
+                        chunk_text = "\n\n".join(current_chunk_paragraphs)
+                        chunks.append(
+                            DocumentChunk(
+                                chunk_id=self._generate_chunk_id(doc_hash, page_number, chunk_idx),
+                                doc_id=doc_id,
+                                doc_name=doc_name,
+                                doc_hash=doc_hash,
+                                section_path=sec_path,
+                                page_number=page_number,
+                                chunk_index=chunk_idx,
+                                start_char=sec_char_cursor,
+                                end_char=sec_char_cursor + len(chunk_text),
+                                token_count=self._estimate_tokens(chunk_text),
+                                text=chunk_text,
+                                metadata=metadata or {},
                             )
-                            chunk_idx += 1
-                            sec_char_cursor += len(chunk_text)
-                            current_chunk_paragraphs = []
-                            current_tokens = 0
+                        )
+                        chunk_idx += 1
+                        sec_char_cursor += len(chunk_text)
+                        current_chunk_paragraphs = []
+                        current_tokens = 0
 
                     p_lines = p.splitlines()
                     table_header_lines: List[str] = []
@@ -205,12 +198,11 @@ class HierarchicalChunker:
                         if len(p_lines) > 1 and all(set(c).issubset({"-", ":", " ", "|"}) for c in p_lines[1].strip()):
                             table_header_lines.append(p_lines[1])
                     
-                    sub_slice: List[str] = []
-                    if prefix_header:
-                        sub_slice = [prefix_header.strip()] + list(table_header_lines)
-                    elif table_header_lines:
-                        sub_slice = list(table_header_lines)
-                    sub_tokens = self._estimate_tokens("\n".join(sub_slice)) if sub_slice else 0
+                    # Prefix first sub_slice with any accumulated heading/intro paragraphs
+                    sub_slice: List[str] = list(current_chunk_paragraphs)
+                    sub_tokens = current_tokens
+                    current_chunk_paragraphs = []
+                    current_tokens = 0
                     part_num = 1
 
                     data_lines = p_lines[len(table_header_lines):] if table_header_lines else p_lines
@@ -248,6 +240,9 @@ class HierarchicalChunker:
                         if not sub_slice and table_header_lines:
                             sub_slice = list(table_header_lines)
                             sub_tokens = self._estimate_tokens("\n".join(sub_slice))
+                        elif table_header_lines and not any(self._is_table_row(l) for l in sub_slice):
+                            sub_slice.extend(table_header_lines)
+                            sub_tokens += self._estimate_tokens("\n".join(table_header_lines))
 
                         sub_slice.append(pline)
                         sub_tokens += pline_tokens
@@ -337,6 +332,17 @@ class HierarchicalSOPChunker(HierarchicalChunker):
     and enriches metadata with normalized equipment tags and normative references.
     """
 
+    SEVERITY_ORDER = {
+        SafetyAlertLevel.CRITICAL_DANGER: 5,
+        SafetyAlertLevel.DANGER: 4,
+        SafetyAlertLevel.WARNING: 3,
+        SafetyAlertLevel.CAUTION: 2,
+        SafetyAlertLevel.MANDATORY: 1,
+        SafetyAlertLevel.OPERATIONAL_NOTE: 0,
+        SafetyAlertLevel.INFO: 0,
+        SafetyAlertLevel.NONE: -1,
+    }
+
     SAFETY_ALERT_PATTERNS = {
         SafetyAlertLevel.CRITICAL_DANGER: re.compile(r"(?:CRITICAL\s*DANGER|DANGER|HAZOP\s*ACTION|EXPLOSION\s*HAZARD)", re.IGNORECASE),
         SafetyAlertLevel.WARNING: re.compile(r"(?:WARNING|SAFETY\s*MANDATE|CRITICAL\s*COMPLIANCE|CRITICAL\s*INTERLOCK)", re.IGNORECASE),
@@ -376,29 +382,19 @@ class HierarchicalSOPChunker(HierarchicalChunker):
         """Detects safety level and extracts alert sentences/banners."""
         alerts: List[str] = []
         detected_level = SafetyAlertLevel.NONE
-        
-        priority_map = {
-            SafetyAlertLevel.CRITICAL_DANGER: 5,
-            SafetyAlertLevel.DANGER: 4,
-            SafetyAlertLevel.WARNING: 3,
-            SafetyAlertLevel.CAUTION: 2,
-            SafetyAlertLevel.MANDATORY: 1,
-            SafetyAlertLevel.OPERATIONAL_NOTE: 0,
-            SafetyAlertLevel.NONE: -1,
-        }
 
         for level, pattern in self.SAFETY_ALERT_PATTERNS.items():
-            matches = pattern.finditer(text)
-            for m in matches:
-                if priority_map.get(level, -1) > priority_map.get(detected_level, -1):
+            matches = list(pattern.finditer(text))
+            if matches:
+                if self.SEVERITY_ORDER.get(level, -1) > self.SEVERITY_ORDER.get(detected_level, -1):
                     detected_level = level
-                # Extract surrounding banner or line
-                start = max(0, text.rfind("\n", 0, m.start()))
-                end = text.find("\n", m.end())
-                end = end if end != -1 else len(text)
-                alert_line = text[start:end].strip()
-                if alert_line and alert_line not in alerts:
-                    alerts.append(alert_line)
+                for m in matches:
+                    start = max(0, text.rfind("\n", 0, m.start()))
+                    end = text.find("\n", m.end())
+                    end = end if end != -1 else len(text)
+                    alert_line = text[start:end].strip()
+                    if alert_line and alert_line not in alerts:
+                        alerts.append(alert_line)
 
         return detected_level, alerts
 

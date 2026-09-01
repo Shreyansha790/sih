@@ -176,20 +176,20 @@ class RefineryTagNormalizer:
         # Compile master regex for tag matching
         self.tag_regex = re.compile(
             r"""
-            \b
-            (?:(?P<unit>(?:CDU-\d{2}|UNIT-\d{2}|\d{2}|U-\d{2,3}))[-_ ])? # Unit Prefix
+            (?<![a-zA-Z0-9])
+            (?:(?P<unit>(?:CDU-\d{2}|UNIT-\d{2}|\d{2}|U-\d{2,3}))[-_ ]+)? # Unit Prefix
             (?P<prefix>ESD[-_]XV|ESD[-_]SDV|PSV|PRV|TSV|MOV|GOV|FCV|PCV|TCV|LCV|FIC|PIC|TIC|LIC|AIC|FT|PT|TT|LT|AT|ZT|HV|BV|NRV|CKV|GV|GLV|CMP|COMP|HEX|DRUM|SEP|PMP|FURN|REACT|FLR|TK|FB|ST|SP|STR|FLT|K|V|E|C|P|F|R|T|D|H|B) # Prefix
             [-_ ]*
             (?P<num>[0-9OISBZolsb|]{2,5}) # Numbers (potentially OCR degraded)
-            (?:[-_ ]?(?P<suffix>[A-Za-z]))? # Suffix Train
-            \b
+            (?:[-_ ]*(?P<suffix>[A-Za-z]))? # Suffix Train
+            (?![a-zA-Z0-9])
             """,
             re.VERBOSE | re.IGNORECASE,
         )
 
         # Standard documents regex (e.g. OISD-STD-118, OISD-II8, ASME B31.3)
         self.std_regex = re.compile(
-            r"\b(OISD[-_ ]?(?:STD[-_ ]?)?)([0-9OISBZolsb|]{2,4})\b",
+            r"(?<![a-zA-Z0-9])(OISD[-_ ]*(?:STD[-_ ]*)?)([0-9OISBZolsb|]{2,4})(?![a-zA-Z0-9])",
             re.IGNORECASE,
         )
 
@@ -224,26 +224,27 @@ class RefineryTagNormalizer:
         Normalizes a raw equipment or instrument tag string into its canonical representation.
         Handles OCR confusion, prefix normalization, unit binding, and ISA-5.1 analysis.
         """
-        if not raw_tag or not raw_tag.strip():
+        if not raw_tag or not isinstance(raw_tag, str) or not raw_tag.strip():
             return NormalizedEquipmentTag(
-                raw_tag=raw_tag,
+                raw_tag=str(raw_tag) if raw_tag is not None else "",
                 canonical_tag="",
                 category=EquipmentCategory.UNKNOWN,
             )
 
         clean_raw = raw_tag.strip().replace("“", '"').replace("”", '"')
-        clean_raw = re.sub(r"[-_]{2,}", "-", clean_raw)
         logs: List[str] = []
 
         # Check for OISD standard codes
-        oisd_match = self.std_regex.match(clean_raw)
+        oisd_match = self.std_regex.search(clean_raw)
         if oisd_match:
-            prefix_part = oisd_match.group(1).upper().replace(" ", "-").replace("_", "-")
+            raw_prefix = oisd_match.group(1).upper()
             num_part = oisd_match.group(2)
             rep_num, rep_logs = self.repair_digits(num_part)
             logs.extend(rep_logs)
-            if not prefix_part.endswith("-"):
-                prefix_part += "-"
+            if "STD" in raw_prefix:
+                prefix_part = "OISD-STD-"
+            else:
+                prefix_part = "OISD-"
             canon = f"{prefix_part}{rep_num}"
             return NormalizedEquipmentTag(
                 raw_tag=raw_tag,
@@ -280,19 +281,11 @@ class RefineryTagNormalizer:
         suffix_grp = match.group("suffix")
 
         # Suffix train separation:
-        # If suffix was not separated by hyphen and num_grp ends with an alpha char
-        if not suffix_grp and len(num_grp) >= 3 and num_grp[-1].isalpha():
-            last_c = num_grp[-1].upper()
-            if last_c in ["I", "O", "L", "S", "Z"]:
-                if len(num_grp) > 3:
-                    suffix_grp = num_grp[-1]
-                    num_grp = num_grp[:-1]
-            elif last_c == "B" and len(num_grp) <= 3:
-                # 3-char sequence like '50B' could be 508 or 50-B; if preceding 2 are digits, usually 508 in OCR
-                pass
-            else:
-                suffix_grp = num_grp[-1]
-                num_grp = num_grp[:-1]
+        # If suffix was not separated by hyphen and num_grp is 4+ chars ending with an alpha char (e.g. 5OIB -> 5OI + B)
+        # Note: 3-character groups ending in letters (e.g. 3OI, IOI) are OCR-corrupted digits, not suffixes.
+        if not suffix_grp and len(num_grp) >= 4 and num_grp[-1].isalpha():
+            suffix_grp = num_grp[-1]
+            num_grp = num_grp[:-1]
 
         # 1. Repair prefix
         rep_prefix, pref_logs = self.repair_alpha(prefix_grp)

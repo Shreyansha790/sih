@@ -662,6 +662,8 @@ class PIDDrawingGraph(BaseModel):
 
     def get_symbol_by_tag(self, tag_or_id: str) -> Optional[PIDSymbol]:
         """Find symbol by tag or ID."""
+        if not tag_or_id or not isinstance(tag_or_id, str):
+            return None
         clean = tag_or_id.strip().upper()
         for sym in self.symbols:
             if sym.symbol_id.upper() == clean or sym.tag.upper() == clean or sym.canonical_tag.upper() == clean:
@@ -670,6 +672,8 @@ class PIDDrawingGraph(BaseModel):
 
     def get_upstream_symbols(self, tag_or_id: str) -> List[PIDSymbol]:
         """Traverses process pipe edges backwards to find feeding vessels/pumps/equipment."""
+        if not tag_or_id or not isinstance(tag_or_id, str):
+            return []
         target = self.get_symbol_by_tag(tag_or_id)
         if not target:
             return []
@@ -679,6 +683,8 @@ class PIDDrawingGraph(BaseModel):
 
     def get_downstream_symbols(self, tag_or_id: str) -> List[PIDSymbol]:
         """Traverses process pipe edges forward to find discharge targets."""
+        if not tag_or_id or not isinstance(tag_or_id, str):
+            return []
         target = self.get_symbol_by_tag(tag_or_id)
         if not target:
             return []
@@ -688,6 +694,8 @@ class PIDDrawingGraph(BaseModel):
 
     def get_associated_valves(self, tag_or_id: str, max_distance: float = 150.0) -> List[PIDSymbol]:
         """Finds isolation/control/safety valves connected or in spatial proximity."""
+        if not tag_or_id or not isinstance(tag_or_id, str):
+            return []
         target = self.get_symbol_by_tag(tag_or_id)
         if not target:
             return []
@@ -714,6 +722,8 @@ class PIDDrawingGraph(BaseModel):
 
     def get_loop_components(self, loop_tag: str) -> Optional[PIDInstrumentLoop]:
         """Resolves ISA-5.1 control loop given loop number or tag."""
+        if not loop_tag or not isinstance(loop_tag, str):
+            return None
         clean_tag = loop_tag.strip().upper().replace("LOOP-", "")
         for loop in self.instrument_loops:
             if loop.loop_tag.upper().replace("LOOP-", "") == clean_tag:

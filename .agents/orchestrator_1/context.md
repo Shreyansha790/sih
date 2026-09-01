@@ -1,16 +1,14 @@
-# Project Context & Environment
+# Context Log
 
-## Target System
-- OS: Windows (x64)
-- Shell: PowerShell
-- Working Directory: C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih
-- Integrity Mode: Development (Strict Sovereign Requirements)
+## Orchestrator Workspace
+- Working directory: C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\orchestrator_1
+- Project root: C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih
+- Original Request: C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\ORIGINAL_REQUEST.md
+- Integrity Mode: development
 
-## Key Technical Specifications
-- Pure local execution, no cloud APIs or external telemetry
-- High modularity: clean API separation between Gateway, Orchestrator, RAG, Sandbox, Monitor, and UI
-- Full mock local offline provider for automated testing and deterministic evaluation without requiring huge external model downloads during CI/tests
-- Integration with real open-weight model endpoints when present (vLLM, Ollama, llama.cpp, HuggingFace)
-- Exact provenance tracking down to document chunks, page numbers, line ranges
-- Zero-LLM avoidance engine with rule-based / AST deterministic handlers
-- Real document generation (.docx, .xlsx) producing valid binary office documents
+## Scope Overview
+- Sovereign AI Workbench hardening:
+  1. Python AST security visitor + Sandboxed subprocess/runner with CPU/memory limits & filesystem isolation.
+  2. Single-pass traceback parsing & automated repair loop with 1-retry bounded execution.
+  3. Deterministic industrial deliverable generation: ECMA-376 .docx (Word approval notes) and OpenXML/XlsxWriter .xlsx (multi-sheet audit workbooks) with provenance citations, compliance matrices, formulas, frozen panes.
+  4. Stress & E2E validation: 190+ test suite 100% green, 0 network egress verification.

@@ -68,6 +68,38 @@ print(f"MARGIN: {calculate_margin(12.0, 9.2):.1f}")
         self.assertTrue(result.success)
         self.assertFalse(result.repaired)
 
+    def test_repair_rejects_forbidden_modules_auto_import(self):
+        """Verify repair engine never auto-injects forbidden modules (os, sys, subprocess, socket, ctypes)."""
+        forbidden_codes = [
+            ("os_call", "cwd = os.getcwd()"),
+            ("sys_call", "args = sys.argv"),
+            ("subprocess_call", "p = subprocess.Popen(['ls'])"),
+            ("socket_call", "s = socket.socket()"),
+            ("ctypes_call", "c = ctypes.c_int(10)"),
+        ]
+        for name, code in forbidden_codes:
+            initial_result = self.executor.execute(code)
+            repaired_result = self.repair_engine.diagnose_and_repair(code, initial_result)
+            self.assertFalse(repaired_result.success, f"Forbidden module '{name}' should not be repaired!")
+            self.assertFalse(repaired_result.repaired)
+            self.assertEqual(repaired_result.repair_attempts, 1)
+
+    def test_repair_safe_extended_whitelist_modules(self):
+        """Verify repair engine successfully repairs missing safe modules (random, decimal, fractions)."""
+        test_cases = [
+            ("decimal", "val = decimal.Decimal('10.5')\nprint(f'VAL: {val}')", "VAL: 10.5"),
+            ("fractions", "f = fractions.Fraction(1, 4)\nprint(f'FRAC: {f}')", "FRAC: 1/4"),
+            ("random", "random.seed(42)\nv = random.randint(1, 10)\nprint(f'RND: {v}')", "RND: 2"),
+        ]
+        for name, code, expected_out in test_cases:
+            initial = self.executor.execute(code)
+            self.assertFalse(initial.success)
+            repaired = self.repair_engine.diagnose_and_repair(code, initial)
+            self.assertTrue(repaired.success, f"Safe module '{name}' repair failed!")
+            self.assertTrue(repaired.repaired)
+            self.assertEqual(repaired.repair_attempts, 1)
+            self.assertIn(expected_out, repaired.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

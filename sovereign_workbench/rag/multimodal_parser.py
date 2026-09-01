@@ -806,24 +806,38 @@ class PIDDrawingParser:
         for s_dict in data_dict.get("symbols", []):
             bbox_dict = s_dict.get("bounding_box")
             bbox = None
-            if bbox_dict:
-                # Normalize bounding box coordinates to [0, 1000] if in float 0..1
-                ymin = float(bbox_dict.get("ymin", 0))
-                xmin = float(bbox_dict.get("xmin", 0))
-                ymax = float(bbox_dict.get("ymax", 0))
-                xmax = float(bbox_dict.get("xmax", 0))
-                if ymax <= 1.0 and xmax <= 1.0 and (ymax > 0 or xmax > 0):
-                    ymin *= 1000.0
-                    xmin *= 1000.0
-                    ymax *= 1000.0
-                    xmax *= 1000.0
-                bbox = PIDBoundingBox(
-                    ymin=ymin,
-                    xmin=xmin,
-                    ymax=ymax,
-                    xmax=xmax,
-                    confidence=float(bbox_dict.get("confidence", 1.0)),
-                )
+            if bbox_dict and isinstance(bbox_dict, dict):
+                try:
+                    ymin_val = float(bbox_dict.get("ymin", 0.0))
+                    xmin_val = float(bbox_dict.get("xmin", 0.0))
+                    ymax_val = float(bbox_dict.get("ymax", 0.0))
+                    xmax_val = float(bbox_dict.get("xmax", 0.0))
+                    conf_val = float(bbox_dict.get("confidence", 1.0))
+
+                    if ymax_val <= 1.0 and xmax_val <= 1.0 and (ymax_val > 0 or xmax_val > 0):
+                        ymin_val *= 1000.0
+                        xmin_val *= 1000.0
+                        ymax_val *= 1000.0
+                        xmax_val *= 1000.0
+
+                    ymin = max(0.0, min(1000.0, ymin_val))
+                    xmin = max(0.0, min(1000.0, xmin_val))
+                    ymax = max(0.0, min(1000.0, ymax_val))
+                    xmax = max(0.0, min(1000.0, xmax_val))
+                    confidence = max(0.0, min(1.0, conf_val))
+
+                    bbox = PIDBoundingBox(
+                        ymin=ymin,
+                        xmin=xmin,
+                        ymax=ymax,
+                        xmax=xmax,
+                        confidence=confidence,
+                    )
+                except Exception as ex:
+                    logger.warning(f"Error parsing bounding box {bbox_dict}: {ex}")
+                    bbox = None
+            elif isinstance(bbox_dict, PIDBoundingBox):
+                bbox = bbox_dict
 
             raw_tag = s_dict.get("tag", "") or s_dict.get("symbol_id", "")
             norm_tag = self.tag_normalizer.normalize_tag(raw_tag)

@@ -35,6 +35,8 @@ class ASTSecurityVisitor(ast.NodeVisitor):
         "posix",
         "webbrowser",
         "asyncio.subprocess",
+        "builtins",
+        "sys",
     }
 
     FORBIDDEN_CALLS: Set[str] = {
@@ -42,6 +44,22 @@ class ASTSecurityVisitor(ast.NodeVisitor):
         "exec",
         "compile",
         "__import__",
+        "globals",
+        "locals",
+        "system",
+        "popen",
+        "breakpoint",
+    }
+
+    FORBIDDEN_NAMES: Set[str] = {
+        "eval",
+        "exec",
+        "compile",
+        "__import__",
+        "globals",
+        "locals",
+        "__builtins__",
+        "breakpoint",
     }
 
     FORBIDDEN_ATTRIBUTES: Set[str] = {
@@ -51,6 +69,8 @@ class ASTSecurityVisitor(ast.NodeVisitor):
         "__code__",
         "__reduce__",
         "__reduce_ex__",
+        "__bases__",
+        "__mro__",
     }
 
     FORBIDDEN_OS_ATTRS: Set[str] = {
@@ -75,49 +95,180 @@ class ASTSecurityVisitor(ast.NodeVisitor):
         "spawnvpe",
         "fork",
         "kill",
+        "remove",
+        "unlink",
+        "rmdir",
+        "chmod",
+        "chown",
     }
 
     def __init__(self):
         self.violations: List[str] = []
+        self.os_aliases: Set[str] = {"os"}
+        self.sys_aliases: Set[str] = {"sys"}
+        self.builtins_aliases: Set[str] = {"builtins", "__builtins__"}
+        self.forbidden_symbol_aliases: Set[str] = set()
 
     def visit_Import(self, node: ast.Import) -> None:
+        lineno = getattr(node, "lineno", "?")
         for alias in node.names:
-            root_mod = alias.name.split(".")[0]
-            if root_mod in self.FORBIDDEN_MODULES:
-                self.violations.append(
-                    f"Forbidden import '{alias.name}' at line {getattr(node, 'lineno', '?')}"
-                )
+            # Track module aliases
+            root = alias.name.split(".")[0]
+            asname = alias.asname or alias.name
+            if root == "os":
+                self.os_aliases.add(asname)
+            elif root == "sys":
+                self.sys_aliases.add(asname)
+            elif root in ("builtins", "__builtins__"):
+                self.builtins_aliases.add(asname)
+
+            # Check full alias name and all hierarchical prefix submodules against FORBIDDEN_MODULES
+            parts = alias.name.split(".")
+            for i in range(1, len(parts) + 1):
+                submod = ".".join(parts[:i])
+                if submod in self.FORBIDDEN_MODULES:
+                    self.violations.append(
+                        f"Forbidden import '{alias.name}' at line {lineno}"
+                    )
+                    break
         self.generic_visit(node)
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
-        if node.module:
-            root_mod = node.module.split(".")[0]
-            if root_mod in self.FORBIDDEN_MODULES:
+        lineno = getattr(node, "lineno", "?")
+        mod = node.module or ""
+        parts = mod.split(".") if mod else []
+
+        # 1. Check if parent module or any prefix is in FORBIDDEN_MODULES
+        is_forbidden_mod = False
+        for i in range(1, len(parts) + 1):
+            submod = ".".join(parts[:i])
+            if submod in self.FORBIDDEN_MODULES:
                 self.violations.append(
-                    f"Forbidden import from '{node.module}' at line {getattr(node, 'lineno', '?')}"
+                    f"Forbidden import from '{mod}' at line {lineno}"
                 )
+                is_forbidden_mod = True
+                break
+
+        # 2. Check each imported symbol/submodule in node.names
+        for alias in node.names:
+            full_path = f"{mod}.{alias.name}" if mod else alias.name
+            bound_name = alias.asname or alias.name
+
+            # Check full reconstructed dotted path prefixes (e.g. asyncio.subprocess from 'from asyncio import subprocess')
+            if not is_forbidden_mod:
+                full_parts = full_path.split(".")
+                for i in range(1, len(full_parts) + 1):
+                    submod = ".".join(full_parts[:i])
+                    if submod in self.FORBIDDEN_MODULES:
+                        self.violations.append(
+                            f"Forbidden import '{full_path}' at line {lineno}"
+                        )
+                        break
+
+            # Check if imported symbol itself is a forbidden module name (e.g. from asyncio import subprocess)
+            if alias.name in self.FORBIDDEN_MODULES:
+                if not any(alias.name in v for v in self.violations):
+                    self.violations.append(
+                        f"Forbidden import '{alias.name}' from '{mod}' at line {lineno}"
+                    )
+
+            # Check if importing dangerous OS methods (e.g. from os import system, popen, kill)
+            if mod == "os" or mod.startswith("os."):
+                if alias.name in self.FORBIDDEN_OS_ATTRS:
+                    self.violations.append(
+                        f"Forbidden os function import '{alias.name}' at line {lineno}"
+                    )
+                    self.forbidden_symbol_aliases.add(bound_name)
+
+            # Check if importing dangerous calls (e.g. from builtins import eval)
+            if alias.name in self.FORBIDDEN_CALLS or alias.name in self.FORBIDDEN_NAMES:
+                if not any(f"'{alias.name}'" in v for v in self.violations):
+                    self.violations.append(
+                        f"Forbidden call import '{alias.name}' at line {lineno}"
+                    )
+                self.forbidden_symbol_aliases.add(bound_name)
+
+            # Check if importing forbidden dunder attributes
+            if alias.name in self.FORBIDDEN_ATTRIBUTES:
+                if not any(f"'{alias.name}'" in v for v in self.violations):
+                    self.violations.append(
+                        f"Forbidden attribute import '{alias.name}' at line {lineno}"
+                    )
+
         self.generic_visit(node)
 
     def visit_Call(self, node: ast.Call) -> None:
-        # Check direct calls like eval() or exec()
+        lineno = getattr(node, "lineno", "?")
+
+        # 1. Direct function calls like eval(), exec(), globals(), locals(), or imported forbidden aliases
         if isinstance(node.func, ast.Name):
-            if node.func.id in self.FORBIDDEN_CALLS:
+            if (
+                node.func.id in self.FORBIDDEN_CALLS
+                or node.func.id in self.FORBIDDEN_OS_ATTRS
+                or node.func.id in self.forbidden_symbol_aliases
+            ):
                 self.violations.append(
-                    f"Forbidden function call '{node.func.id}()' at line {getattr(node, 'lineno', '?')}"
+                    f"Forbidden function call '{node.func.id}()' at line {lineno}"
                 )
-        # Check attribute calls like os.system()
+        # 2. Attribute calls like os.system(), myos.system(), builtins.eval()
         elif isinstance(node.func, ast.Attribute):
-            if isinstance(node.func.value, ast.Name) and node.func.value.id == "os":
-                if node.func.attr in self.FORBIDDEN_OS_ATTRS:
+            attr = node.func.attr
+            if isinstance(node.func.value, ast.Name):
+                val_id = node.func.value.id
+                if val_id in self.os_aliases:
+                    if attr in self.FORBIDDEN_OS_ATTRS:
+                        self.violations.append(
+                            f"Forbidden os call '{val_id}.{attr}()' at line {lineno}"
+                        )
+                elif val_id in self.builtins_aliases:
+                    if attr in self.FORBIDDEN_CALLS or attr in self.FORBIDDEN_ATTRIBUTES or attr in self.FORBIDDEN_NAMES:
+                        self.violations.append(
+                            f"Forbidden builtins call '{val_id}.{attr}()' at line {lineno}"
+                        )
+                elif val_id in self.sys_aliases:
                     self.violations.append(
-                        f"Forbidden os call 'os.{node.func.attr}()' at line {getattr(node, 'lineno', '?')}"
+                        f"Forbidden sys call '{val_id}.{attr}()' at line {lineno}"
                     )
+
+            # Universal defense-in-depth: block dangerous OS process methods on any object
+            if attr in self.FORBIDDEN_OS_ATTRS:
+                if not any(f".{attr}()" in v or f"'{attr}()'" in v for v in self.violations):
+                    self.violations.append(
+                        f"Forbidden os method call '{attr}()' at line {lineno}"
+                    )
+
+        # 3. Dynamic reflection calls: getattr(os, "system")
+        if isinstance(node.func, ast.Name) and node.func.id in ("getattr", "hasattr", "setattr"):
+            if len(node.args) >= 2:
+                arg2 = node.args[1]
+                target_attr = None
+                if isinstance(arg2, ast.Constant) and isinstance(arg2.value, str):
+                    target_attr = arg2.value
+                if target_attr and (
+                    target_attr in self.FORBIDDEN_ATTRIBUTES
+                    or target_attr in self.FORBIDDEN_OS_ATTRS
+                    or target_attr in self.FORBIDDEN_CALLS
+                    or target_attr in self.FORBIDDEN_NAMES
+                ):
+                    self.violations.append(
+                        f"Forbidden reflection access to '{target_attr}' via {node.func.id}() at line {lineno}"
+                    )
+
         self.generic_visit(node)
 
     def visit_Attribute(self, node: ast.Attribute) -> None:
+        lineno = getattr(node, "lineno", "?")
         if node.attr in self.FORBIDDEN_ATTRIBUTES:
             self.violations.append(
-                f"Forbidden attribute access '{node.attr}' at line {getattr(node, 'lineno', '?')}"
+                f"Forbidden attribute access '{node.attr}' at line {lineno}"
+            )
+        self.generic_visit(node)
+
+    def visit_Name(self, node: ast.Name) -> None:
+        lineno = getattr(node, "lineno", "?")
+        if node.id in self.FORBIDDEN_NAMES:
+            self.violations.append(
+                f"Forbidden identifier '{node.id}' at line {lineno}"
             )
         self.generic_visit(node)
 
