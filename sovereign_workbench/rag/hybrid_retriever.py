@@ -23,15 +23,25 @@ logger = get_logger("rag_hybrid_retriever")
 
 def tokenize_terms(text: str) -> List[str]:
     """
-    Custom tokenizer preserving technical codes, hyphenated SOP IDs, and numeric clauses.
-    E.g. 'SOP-NDT-2024', 'Clause 4.2.1', '140.5bar'.
+    Custom tokenizer preserving technical codes, hyphenated SOP IDs, line specs, and numeric clauses.
+    E.g. 'SOP-NDT-2024', '12"-HC-1001-A1A-CS-H', 'Clause 4.2.1', '140.5bar', 'K-101A'.
     """
     if not text:
         return []
-    # Match alphanumeric sequences with hyphens, dots, and underscores
-    tokens = re.findall(r"[A-Za-z0-9]+(?:[\.\-_/][A-Za-z0-9]+)*", text.lower())
-    # Filter very short non-alphanumeric noise
-    return [t for t in tokens if len(t) >= 1]
+    # Match alphanumeric sequences with hyphens, dots, quotes, and underscores
+    # Clean curly quotes to straight quotes
+    clean_text = text.replace("“", '"').replace("”", '"').replace("’", "'").lower()
+    tokens = re.findall(r'[a-z0-9]+(?:[\.\-_/"\'][a-z0-9]+)*|[a-z0-9]+', clean_text)
+    
+    # Also add sub-tokens for hyphenated / dashed codes (e.g. 'k-101a' -> 'k101a', '101a')
+    extended_tokens = list(tokens)
+    for t in tokens:
+        if "-" in t:
+            extended_tokens.append(t.replace("-", ""))
+        if '"' in t:
+            extended_tokens.append(t.replace('"', ''))
+    
+    return [t for t in extended_tokens if len(t) >= 1]
 
 
 class BM25Retriever:
@@ -60,10 +70,17 @@ class BM25Retriever:
 
         total_tokens = 0
         for chunk in chunks:
-            tokens = tokenize_terms(chunk.text + " " + chunk.section_path)
+            text_to_index = chunk.text + " " + chunk.section_path + " " + chunk.section_path
+            if chunk.metadata:
+                eq_tags = chunk.metadata.get("equipment_tags", [])
+                if eq_tags:
+                    text_to_index += " " + " ".join(eq_tags)
+
+            tokens = tokenize_terms(text_to_index)
             doc_len = len(tokens)
             self.doc_lens.append(doc_len)
             total_tokens += doc_len
+
 
             tf: Dict[str, int] = {}
             for t in tokens:
@@ -154,7 +171,12 @@ class DenseVectorRetriever:
         # Build vocabulary from chunks
         vocab_set: Set[str] = set()
         for chunk in chunks:
-            vocab_set.update(tokenize_terms(chunk.text + " " + chunk.section_path))
+            text_to_index = chunk.text + " " + chunk.section_path + " " + chunk.section_path
+            if chunk.metadata:
+                eq_tags = chunk.metadata.get("equipment_tags", [])
+                if eq_tags:
+                    text_to_index += " " + " ".join(eq_tags)
+            vocab_set.update(tokenize_terms(text_to_index))
 
         self.vocabulary = {term: idx for idx, term in enumerate(sorted(vocab_set))}
         vocab_size = len(self.vocabulary)
@@ -164,8 +186,16 @@ class DenseVectorRetriever:
         self.projection_matrix = rng.randn(vocab_size, self.vector_dim).astype(np.float32)
 
         # Compute dense embeddings for all chunks
-        vec_list = [self._embed_text(c.text + " " + c.section_path) for c in chunks]
+        vec_list = []
+        for c in chunks:
+            text_to_index = c.text + " " + c.section_path + " " + c.section_path
+            if c.metadata:
+                eq_tags = c.metadata.get("equipment_tags", [])
+                if eq_tags:
+                    text_to_index += " " + " ".join(eq_tags)
+            vec_list.append(self._embed_text(text_to_index))
         self.vectors = np.array(vec_list, dtype=np.float32)
+
 
     def score(self, query: str) -> List[Tuple[str, float]]:
         """
@@ -188,7 +218,7 @@ class DenseVectorRetriever:
 class HybridRetriever:
     """
     Unified Hybrid RAG Engine combining Dense Vector Embeddings + BM25 Sparse Search
-    with Reciprocal Rank Fusion (RRF).
+    with Reciprocal Rank Fusion (RRF) and Refinery Tag Normalization expansion.
     """
 
     def __init__(self, provenance_registry: Optional[ProvenanceRegistry] = None):
@@ -196,6 +226,10 @@ class HybridRetriever:
         self.bm25 = BM25Retriever()
         self.dense = DenseVectorRetriever()
         self.indexed_chunks: List[DocumentChunk] = []
+
+        # Refinery tag normalizer
+        from sovereign_workbench.rag.tag_normalizer import RefineryTagNormalizer
+        self.tag_normalizer = RefineryTagNormalizer()
 
     def index_chunks(self, chunks: List[DocumentChunk]) -> int:
         """Indexes a batch of DocumentChunks across BM25 and Dense vector indexes."""
@@ -214,6 +248,7 @@ class HybridRetriever:
         min_relevance_threshold: float = 0.0,
         filter_doc_ids: Optional[List[str]] = None,
         use_rrf: bool = True,
+        expand_tags: bool = True,
     ) -> SearchResponse:
         """
         Executes hybrid search combining BM25 and Dense results via RRF or normalized fusion.
@@ -222,8 +257,11 @@ class HybridRetriever:
         if not self.indexed_chunks:
             return SearchResponse(query=query, total_hits=0, results=[], latency_ms=0.0)
 
-        bm25_results = self.bm25.score(query)
-        dense_results = self.dense.score(query)
+        # Expand query terms with tag normalizer if enabled
+        search_query = self.tag_normalizer.expand_query(query) if expand_tags else query
+
+        bm25_results = self.bm25.score(search_query)
+        dense_results = self.dense.score(search_query)
 
         # Create rank maps
         bm25_rank_map = {cid: rank + 1 for rank, (cid, score) in enumerate(bm25_results)}
@@ -280,3 +318,4 @@ class HybridRetriever:
             results=result_items,
             latency_ms=latency_ms,
         )
+

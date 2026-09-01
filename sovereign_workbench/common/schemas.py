@@ -4,7 +4,7 @@ Pydantic Data Models and Shared Contracts for Sovereign AI Workbench.
 
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 from pydantic import BaseModel, Field, ConfigDict
 
 
@@ -441,4 +441,416 @@ class SovereigntyProbeResponse(BaseModel):
     blocked_target: str = ""
     trap_latency_ms: float = 0.0
     action: str = "BLOCKED"
+
+
+# ============================================================================
+# PHASE 3: INDUSTRIAL MULTIMODAL, P&ID INTELLIGENCE & SOP CHUNKING SCHEMAS
+# ============================================================================
+
+class PIDSymbolType(str, Enum):
+    """P&ID visual symbol category."""
+    EQUIPMENT = "EQUIPMENT"
+    VALVE = "VALVE"
+    INSTRUMENT = "INSTRUMENT"
+    LINE_TAG = "LINE_TAG"
+    FITTING = "FITTING"
+    NOZZLE = "NOZZLE"
+    UNKNOWN = "UNKNOWN"
+
+
+class PIDEdgeType(str, Enum):
+    """Topological connection edge relationship type."""
+    FLOWS_TO = "FLOWS_TO"
+    MONITORS = "MONITORS"
+    ACTUATES = "ACTUATES"
+    ATTACHED_TO = "ATTACHED_TO"
+    ASSOCIATED_TAG = "ASSOCIATED_TAG"
+    PROCESS_PIPE = "PROCESS_PIPE"
+    SIGNAL = "SIGNAL"
+
+
+# Alias for backward/spec compatibility
+EdgeRelationshipType = PIDEdgeType
+
+
+class EquipmentCategory(str, Enum):
+    """Refinery equipment and component classifications."""
+    COMPRESSOR = "COMPRESSOR"
+    VESSEL = "VESSEL"
+    HEAT_EXCHANGER = "HEAT_EXCHANGER"
+    COLUMN = "COLUMN"
+    STORAGE_TANK = "STORAGE_TANK"
+    PUMP = "PUMP"
+    FIRED_HEATER = "FIRED_HEATER"
+    REACTOR = "REACTOR"
+    FLARE = "FLARE"
+    VALVE_GATE = "VALVE_GATE"
+    VALVE_GLOBE = "VALVE_GLOBE"
+    VALVE_CHECK = "VALVE_CHECK"
+    VALVE_BALL = "VALVE_BALL"
+    VALVE_CONTROL = "VALVE_CONTROL"
+    VALVE_SAFETY = "VALVE_SAFETY"
+    VALVE_SHUTDOWN = "VALVE_SHUTDOWN"
+    INSTRUMENT = "INSTRUMENT"
+    INSTRUMENT_BUBBLE = "INSTRUMENT_BUBBLE"
+    LINE_SEGMENT = "LINE_SEGMENT"
+    JUNCTION = "JUNCTION"
+    STRAINER = "STRAINER"
+    MOTOR_VALVE = "MOTOR_VALVE"
+    UNKNOWN = "UNKNOWN"
+
+
+# Alias for backward/spec compatibility
+PIDComponentCategory = EquipmentCategory
+
+
+class PIDBoundingBox(BaseModel):
+    """Normalized coordinate bounding box on [0, 1000] integer or float grid."""
+    ymin: float = Field(default=0.0, ge=0.0, le=1000.0, description="Top edge coordinate (0-1000)")
+    xmin: float = Field(default=0.0, ge=0.0, le=1000.0, description="Left edge coordinate (0-1000)")
+    ymax: float = Field(default=0.0, ge=0.0, le=1000.0, description="Bottom edge coordinate (0-1000)")
+    xmax: float = Field(default=0.0, ge=0.0, le=1000.0, description="Right edge coordinate (0-1000)")
+    confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+
+    @property
+    def center_x(self) -> float:
+        return (self.xmin + self.xmax) / 2.0
+
+    @property
+    def center_y(self) -> float:
+        return (self.ymin + self.ymax) / 2.0
+
+    @property
+    def width(self) -> float:
+        return max(0.0, self.xmax - self.xmin)
+
+    @property
+    def height(self) -> float:
+        return max(0.0, self.ymax - self.ymin)
+
+    @property
+    def x_min(self) -> float:
+        return self.xmin
+
+    @property
+    def y_min(self) -> float:
+        return self.ymin
+
+    @property
+    def x_max(self) -> float:
+        return self.xmax
+
+    @property
+    def y_max(self) -> float:
+        return self.ymax
+
+
+BoundingBox = PIDBoundingBox
+
+
+class PIDSymbol(BaseModel):
+    """Individual extracted equipment, valve, or instrument bubble node in P&ID graph."""
+    symbol_id: str = Field(..., description="Unique symbol / node ID")
+    symbol_type: PIDSymbolType = PIDSymbolType.EQUIPMENT
+    tag: str = ""
+    canonical_tag: str = ""
+    raw_label: str = ""
+    symbol_subtype: str = ""
+    category: EquipmentCategory = EquipmentCategory.UNKNOWN
+    bounding_box: Optional[PIDBoundingBox] = None
+    mounting_type: str = "FIELD"
+    loop_number: Optional[str] = None
+    variable_code: Optional[str] = None
+    function_code: Optional[str] = None
+    attributes: Dict[str, Any] = Field(default_factory=dict)
+
+    # Property aliases for flexibility across naming conventions
+    @property
+    def node_id(self) -> str:
+        return self.symbol_id
+
+    @property
+    def tag_label(self) -> str:
+        return self.raw_label or self.tag
+
+
+PIDSymbolNode = PIDSymbol
+
+
+class PIDLineSegment(BaseModel):
+    """Piping line or instrument signal segment in drawing."""
+    line_id: str
+    line_tag: Optional[str] = None
+    nominal_size_inch: Optional[float] = None
+    fluid_service: Optional[str] = None
+    line_sequence_no: Optional[str] = None
+    piping_spec: Optional[str] = None
+    insulation_type: Optional[str] = None
+    signal_type: str = "PROCESS_PIPING"
+    start_point: Optional[Tuple[int, int]] = None
+    end_point: Optional[Tuple[int, int]] = None
+    bounding_box: Optional[PIDBoundingBox] = None
+
+
+class PIDConnection(BaseModel):
+    """Directed edge in topological P&ID connectivity graph."""
+    connection_id: str
+    from_symbol_id: str
+    to_symbol_id: str
+    connection_type: PIDEdgeType = PIDEdgeType.FLOWS_TO
+    line_tag: Optional[str] = None
+    nominal_diameter_inch: Optional[float] = None
+    fluid_service: Optional[str] = None
+    pipe_spec: Optional[str] = None
+    flow_direction: str = "FORWARD"
+    signal_medium: Optional[str] = None
+    attributes: Dict[str, Any] = Field(default_factory=dict)
+
+    # Property aliases for node_id naming conventions
+    @property
+    def source_node_id(self) -> str:
+        return self.from_symbol_id
+
+    @property
+    def target_node_id(self) -> str:
+        return self.to_symbol_id
+
+    @property
+    def edge_type(self) -> PIDEdgeType:
+        return self.connection_type
+
+
+PIDConnectivityEdge = PIDConnection
+
+
+class PIDInstrumentLoop(BaseModel):
+    """ISA-5.1 Control Loop representation."""
+    loop_tag: str
+    measured_variable: str = ""
+    function: str = ""
+    transmitter_tag: Optional[str] = None
+    controller_tag: Optional[str] = None
+    final_element_tag: Optional[str] = None
+    associated_equipment: List[str] = Field(default_factory=list)
+    isolation_valves: List[str] = Field(default_factory=list)
+    monitored_line: Optional[str] = None
+    attributes: Dict[str, Any] = Field(default_factory=dict)
+
+
+class PIDDrawingGraph(BaseModel):
+    """Complete structured representation of a parsed P&ID engineering drawing."""
+    drawing_id: str
+    drawing_name: str = ""
+    drawing_title: str = ""
+    revision: str = "Rev 0"
+    area_unit: str = "Unit 10 - Crude Distillation"
+    image_resolution_dpi: int = 300
+    symbols: List[PIDSymbol] = Field(default_factory=list)
+    connections: List[PIDConnection] = Field(default_factory=list)
+    lines: List[PIDLineSegment] = Field(default_factory=list)
+    instrument_loops: List[PIDInstrumentLoop] = Field(default_factory=list)
+    raw_ocr_elements: List[Dict[str, Any]] = Field(default_factory=list)
+    processing_time_ms: float = 0.0
+
+    @property
+    def nodes(self) -> List[PIDSymbol]:
+        return self.symbols
+
+    @property
+    def edges(self) -> List[PIDConnection]:
+        return self.connections
+
+    def get_symbol_by_tag(self, tag_or_id: str) -> Optional[PIDSymbol]:
+        """Find symbol by tag or ID."""
+        clean = tag_or_id.strip().upper()
+        for sym in self.symbols:
+            if sym.symbol_id.upper() == clean or sym.tag.upper() == clean or sym.canonical_tag.upper() == clean:
+                return sym
+        return None
+
+    def get_upstream_symbols(self, tag_or_id: str) -> List[PIDSymbol]:
+        """Traverses process pipe edges backwards to find feeding vessels/pumps/equipment."""
+        target = self.get_symbol_by_tag(tag_or_id)
+        if not target:
+            return []
+        target_id = target.symbol_id
+        upstream_ids = [c.from_symbol_id for c in self.connections if c.to_symbol_id == target_id]
+        return [s for s in self.symbols if s.symbol_id in upstream_ids]
+
+    def get_downstream_symbols(self, tag_or_id: str) -> List[PIDSymbol]:
+        """Traverses process pipe edges forward to find discharge targets."""
+        target = self.get_symbol_by_tag(tag_or_id)
+        if not target:
+            return []
+        target_id = target.symbol_id
+        downstream_ids = [c.to_symbol_id for c in self.connections if c.from_symbol_id == target_id]
+        return [s for s in self.symbols if s.symbol_id in downstream_ids]
+
+    def get_associated_valves(self, tag_or_id: str, max_distance: float = 150.0) -> List[PIDSymbol]:
+        """Finds isolation/control/safety valves connected or in spatial proximity."""
+        target = self.get_symbol_by_tag(tag_or_id)
+        if not target:
+            return []
+        valves: List[PIDSymbol] = []
+        # 1. Direct topological connection
+        connected_ids = {c.to_symbol_id for c in self.connections if c.from_symbol_id == target.symbol_id}
+        connected_ids.update({c.from_symbol_id for c in self.connections if c.to_symbol_id == target.symbol_id})
+        for s in self.symbols:
+            if s.symbol_id in connected_ids and s.symbol_type == PIDSymbolType.VALVE:
+                valves.append(s)
+
+        # 2. Spatial proximity fallback
+        if target.bounding_box:
+            tb = target.bounding_box
+            for s in self.symbols:
+                if s.symbol_type == PIDSymbolType.VALVE and s.bounding_box and s.symbol_id != target.symbol_id:
+                    sb = s.bounding_box
+                    dx = max(0.0, abs(tb.center_x - sb.center_x) - (tb.width + sb.width) / 2.0)
+                    dy = max(0.0, abs(tb.center_y - sb.center_y) - (tb.height + sb.height) / 2.0)
+                    dist = (dx**2 + dy**2) ** 0.5
+                    if dist <= max_distance and s not in valves:
+                        valves.append(s)
+        return valves
+
+    def get_loop_components(self, loop_tag: str) -> Optional[PIDInstrumentLoop]:
+        """Resolves ISA-5.1 control loop given loop number or tag."""
+        clean_tag = loop_tag.strip().upper().replace("LOOP-", "")
+        for loop in self.instrument_loops:
+            if loop.loop_tag.upper().replace("LOOP-", "") == clean_tag:
+                return loop
+            # Or if any tag in the loop matches
+            if clean_tag in [
+                (loop.transmitter_tag or "").upper(),
+                (loop.controller_tag or "").upper(),
+                (loop.final_element_tag or "").upper(),
+            ]:
+                return loop
+        return None
+
+
+PIDExtractionResult = PIDDrawingGraph
+
+
+# ============================================================================
+# SOP CHUNKING SCHEMAS (TIERS 1-5 & SAFETY ALERTS)
+# ============================================================================
+
+class SOPTierType(str, Enum):
+    """5-Tier SOP and standard document classification."""
+    TIER_1_METADATA_SCOPE = "METADATA_SCOPE"
+    TIER_2_NORMATIVE_REFERENCES = "NORMATIVE_REFERENCES"
+    TIER_3_MANDATORY_SAFETY_WARNING = "MANDATORY_SAFETY_WARNING"
+    TIER_4_PROCEDURAL_STEP = "PROCEDURAL_STEP"
+    TIER_5_SPECIFICATION_LIMIT_TABLE = "SPECIFICATION_LIMIT_TABLE"
+    # Aliases
+    METADATA_SCOPE = "METADATA_SCOPE"
+    NORMATIVE_REFERENCES = "NORMATIVE_REFERENCES"
+    MANDATORY_SAFETY_WARNING = "MANDATORY_SAFETY_WARNING"
+    PROCEDURAL_STEP = "PROCEDURAL_STEP"
+    SPECIFICATION_LIMIT_TABLE = "SPECIFICATION_LIMIT_TABLE"
+
+
+class SafetyAlertLevel(str, Enum):
+    """Safety alert severity level in industrial SOPs."""
+    CRITICAL_DANGER = "CRITICAL_DANGER"
+    DANGER = "DANGER"
+    WARNING = "WARNING"
+    CAUTION = "CAUTION"
+    MANDATORY = "MANDATORY"
+    OPERATIONAL_NOTE = "OPERATIONAL_NOTE"
+    INFO = "INFO"
+    NONE = "NONE"
+
+
+class HierarchicalSOPChunk(BaseModel):
+    """Enriched document chunk preserving deep document hierarchy, safety bounds, and tables."""
+    chunk_id: str
+    doc_id: str
+    doc_name: str
+    doc_hash: str
+    tier_level: int = Field(default=1, ge=1, le=5, description="Hierarchy tier: 1=Doc, 2=Normative, 3=Safety, 4=Step, 5=Table")
+    sop_tier: SOPTierType = SOPTierType.TIER_4_PROCEDURAL_STEP
+    breadcrumb_trail: List[str] = Field(default_factory=list)
+    section_path: str = ""
+    page_number: Optional[int] = None
+    chunk_index: int = 0
+    start_char: int = 0
+    end_char: int = 0
+    token_count: int = 0
+    text: str
+    safety_level: SafetyAlertLevel = SafetyAlertLevel.NONE
+    safety_alerts: List[str] = Field(default_factory=list)
+    normative_references: List[str] = Field(default_factory=list)
+    equipment_tags: List[str] = Field(default_factory=list)
+    is_table_block: bool = False
+    table_headers: Optional[List[str]] = None
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+
+    def to_document_chunk(self) -> DocumentChunk:
+        """Convert to base DocumentChunk for retriever compatibility."""
+        meta = dict(self.metadata)
+        meta.update({
+            "tier_level": self.tier_level,
+            "sop_tier": self.sop_tier.value,
+            "safety_level": self.safety_level.value,
+            "safety_alerts": self.safety_alerts,
+            "normative_references": self.normative_references,
+            "equipment_tags": self.equipment_tags,
+            "is_table_block": self.is_table_block,
+            "table_headers": self.table_headers,
+            "breadcrumb_trail": self.breadcrumb_trail,
+        })
+        return DocumentChunk(
+            chunk_id=self.chunk_id,
+            doc_id=self.doc_id,
+            doc_name=self.doc_name,
+            doc_hash=self.doc_hash,
+            section_path=self.section_path,
+            page_number=self.page_number,
+            chunk_index=self.chunk_index,
+            start_char=self.start_char,
+            end_char=self.end_char,
+            token_count=self.token_count,
+            text=self.text,
+            metadata=meta,
+        )
+
+
+# ============================================================================
+# REFINERY TAG NORMALIZATION SCHEMAS
+# ============================================================================
+
+class NormalizedEquipmentTag(BaseModel):
+    """Standardized representation of an industrial refinery equipment/instrument tag."""
+    raw_tag: str
+    canonical_tag: str
+    unit_code: Optional[str] = None
+    category: EquipmentCategory = EquipmentCategory.UNKNOWN
+    prefix: str = ""
+    sequence_number: str = ""
+    suffix_train: Optional[str] = None
+    standard_name: str = ""
+    loop_tag: Optional[str] = None
+    variable_code: Optional[str] = None
+    function_code: Optional[str] = None
+    ocr_repaired: bool = False
+    repair_log: List[str] = Field(default_factory=list)
+    synonyms: List[str] = Field(default_factory=list)
+
+
+NormalizedRefineryTag = NormalizedEquipmentTag
+
+
+class TagNormalizationRequest(BaseModel):
+    """Request to normalize raw refinery strings."""
+    raw_tags: List[str]
+    context_unit_hint: Optional[str] = None
+
+
+class TagNormalizationResponse(BaseModel):
+    """Response containing normalized equipment tag mappings."""
+    total_processed: int
+    normalized_tags: List[NormalizedEquipmentTag]
+    unresolved_tags: List[str] = Field(default_factory=list)
+
 

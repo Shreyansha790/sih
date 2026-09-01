@@ -65,3 +65,36 @@ User approval granted: Phase 0 and Phase 1 are approved. Proceed to Phase 2 (Age
 
 Ensure Phase 2 is completed with ZERO loose ends and 100% verified test passes, then pause and provide the Phase 2 verification report before proceeding to Phase 3.
 
+## 2026-09-01T06:04:24Z
+
+Enhance the Sovereign AI Workbench with advanced industrial document & drawing intelligence: specialized P&ID / engineering drawing symbol extractors, local hybrid chunking with tag/equipment normalization, and expanded synthetic refinery datasets for Golden Demo presentation.
+
+Working directory: C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih
+Integrity mode: development
+
+## Requirements
+
+### R1. Industrial P&ID & Engineering Drawing Intelligence
+- Specialized visual feature and engineering symbol extraction for scanned P&ID drawings (valves, pumps, line tags, instrumentation loops).
+- Coordinate-grounded region bounding and spatial relationship tagging (e.g. Tag `FT-101` linked to Valve `XV-204`).
+
+### R2. Advanced Local Knowledge & SOP Engine
+- Multi-tier chunking preserving document hierarchy (Headers, Sections, Normative References, Warning / Safety Tables).
+- Exact equipment code & tag normalization matching refinery jargon (e.g. `K-101A` Compressor, `V-102` Separator).
+
+### R3. Golden Demonstration Datasets & Stress Harness
+- Rich synthetic industrial test sets: High-noise scanned NDT report, Complex P&ID diagram, Multi-page OISD / ASME standard excerpt.
+- Automated evaluation script verifying OCR confidence scoring, retrieval MRR / precision@k, and deliverable fidelity.
+
+## Acceptance Criteria
+
+### Industrial Multimodal & RAG
+- [ ] P&ID extractor detects engineering tags, equipment IDs, and line connections with spatial bounding metadata.
+- [ ] SOP chunker retains table structures and safety alert headers without splitting critical clauses.
+- [ ] Retrieval engine achieves >= 95% top-3 precision on industrial standard queries.
+
+### Test Verification
+- [ ] All new Phase 3 unit and integration test suites pass with 0 failures.
+- [ ] Full existing test suite (142+ tests) remains 100% green with 0 regression.
+- [ ] Network sovereignty auditor continues to confirm 0 outbound external calls.
+
