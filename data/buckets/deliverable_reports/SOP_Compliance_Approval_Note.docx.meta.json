@@ -1,12 +1,12 @@
 {
   "name": "SOP_Compliance_Approval_Note.docx",
   "bucket": "deliverable_reports",
-  "size_bytes": 4263,
+  "size_bytes": 4265,
   "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "sha256_hash": "4f38e5e39eb30f0fe7c7a69ad0b9fb3738c0bf4f41232828087c4490187edc20",
-  "created_time": 1788358249.929408,
+  "sha256_hash": "634541459dcbc653e9c4a6572e98b12e9e7a7af85fc903a0e08daa74769108a4",
+  "created_time": 1788361547.9724805,
   "custom_metadata": {
-    "task_id": "27599b40-2259-4638-84c8-897cb6ec7e75",
+    "task_id": "4cc1ddae-ac4c-4c23-b823-ae9ab705d612",
     "type": "docx_approval_note"
   }
 }

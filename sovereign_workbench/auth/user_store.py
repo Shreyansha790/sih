@@ -2,7 +2,7 @@
 Secure Local User Store with Seed Refinery Accounts and Provisioning.
 """
 
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, Union
 from sovereign_workbench.auth.auth_service import AuthService, PasswordGenerator, UserProfile, UserRole
 
 
@@ -13,6 +13,19 @@ class UserStore:
         self.auth_service = auth_service or AuthService()
         # Internal registry: username -> {"profile": UserProfile, "salt_hex": str, "hash_hex": str}
         self._users: Dict[str, Dict] = {}
+        # Refinery Roles Registry
+        self._roles: List[str] = [
+            "REFINERY_ADMIN",
+            "INSPECTION_ENGINEER",
+            "AUDITOR",
+            "OPERATOR",
+            "SAFETY_OFFICER",
+            "PROCESS_LEAD",
+            "MAINTENANCE_SUPERVISOR",
+            "CORROSION_SPECIALIST",
+            "INSTRUMENTATION_TECH",
+            "HAZMAT_COORDINATOR",
+        ]
         self._seed_default_users()
 
     def _seed_default_users(self) -> None:
@@ -86,11 +99,35 @@ class UserStore:
             remaining_attempts = max(0, self.auth_service.MAX_FAILED_ATTEMPTS - attempts)
             return False, None, f"Invalid username or password. {remaining_attempts} attempts remaining before lockout."
 
+    def get_roles(self) -> List[str]:
+        """Returns all registered refinery roles."""
+        return list(self._roles)
+
+    def add_role(self, role_name: str) -> str:
+        """Registers a new refinery role."""
+        normalized = role_name.strip().upper().replace(" ", "_")
+        if not normalized:
+            raise ValueError("Role name cannot be empty.")
+        if normalized not in self._roles:
+            self._roles.append(normalized)
+        return normalized
+
+    def delete_role(self, role_name: str) -> bool:
+        """Deletes a custom role (standard roles cannot be deleted)."""
+        standard = {"REFINERY_ADMIN", "INSPECTION_ENGINEER", "AUDITOR", "OPERATOR"}
+        normalized = role_name.strip().upper().replace(" ", "_")
+        if normalized in standard:
+            raise ValueError(f"Standard role '{normalized}' cannot be removed.")
+        if normalized in self._roles:
+            self._roles.remove(normalized)
+            return True
+        return False
+
     def create_user(
         self,
         username: str,
         full_name: str,
-        role: UserRole,
+        role: Union[UserRole, str],
         email: str,
         employee_id: str,
         password: Optional[str] = None,
@@ -103,13 +140,18 @@ class UserStore:
         if username in self._users:
             raise ValueError(f"User '{username}' already exists in registry.")
 
+        # Ensure role is registered
+        role_str = str(role.value if hasattr(role, "value") else role).upper()
+        if role_str not in self._roles:
+            self._roles.append(role_str)
+
         plain_pwd = password or PasswordGenerator.generate(length=16)
         salt_hex, hash_hex = self.auth_service.hash_password(plain_pwd)
 
         profile = UserProfile(
             username=username,
             full_name=full_name,
-            role=role,
+            role=role_str,
             email=email,
             employee_id=employee_id,
         )

@@ -5,7 +5,7 @@ Exposes REST and SSE endpoints for workflows, RAG, Sandbox, Sovereignty Auditing
 
 import json
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 from fastapi import FastAPI, HTTPException, Request, Response, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, StreamingResponse, FileResponse
@@ -78,10 +78,14 @@ class GeneratePasswordResponse(BaseModel):
 class CreateUserRequest(BaseModel):
     username: str
     full_name: str
-    role: UserRole = UserRole.INSPECTION_ENGINEER
+    role: Union[UserRole, str] = UserRole.INSPECTION_ENGINEER
     email: str
     employee_id: str
     password: Optional[str] = None
+
+
+class CreateRoleRequest(BaseModel):
+    role_name: str
 
 
 class CreateUserResponse(BaseModel):
@@ -297,6 +301,38 @@ def create_app() -> FastAPI:
         else:
             users = [u.model_dump() for u in user_store.list_users()]
             return {"total_users": len(users), "users": users, "is_admin_view": False}
+
+    @app.get("/api/v1/auth/roles")
+    async def list_refinery_roles():
+        return {"roles": user_store.get_roles()}
+
+    @app.post("/api/v1/auth/roles")
+    async def create_refinery_role(req: CreateRoleRequest, request: Request):
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            payload = auth_service.validate_token(auth_header[7:].strip())
+            if payload and payload.get("role") != UserRole.REFINERY_ADMIN.value:
+                raise HTTPException(status_code=403, detail="Admin privilege required to create new roles.")
+        try:
+            role = user_store.add_role(req.role_name)
+            return {"role": role, "roles": user_store.get_roles()}
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+
+    @app.delete("/api/v1/auth/roles/{role_name}")
+    async def delete_refinery_role(role_name: str, request: Request):
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            payload = auth_service.validate_token(auth_header[7:].strip())
+            if payload and payload.get("role") != UserRole.REFINERY_ADMIN.value:
+                raise HTTPException(status_code=403, detail="Admin privilege required to delete roles.")
+        try:
+            success = user_store.delete_role(role_name)
+            if not success:
+                raise HTTPException(status_code=404, detail=f"Role '{role_name}' not found.")
+            return {"status": "deleted", "role": role_name, "roles": user_store.get_roles()}
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
 
     # 2. Health & Status
     @app.get("/api/v1/health")

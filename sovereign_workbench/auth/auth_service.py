@@ -13,7 +13,7 @@ import os
 import secrets
 import string
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 from pydantic import BaseModel, Field
 
 
@@ -29,7 +29,7 @@ class UserProfile(BaseModel):
     """User Identity Profile."""
     username: str
     full_name: str
-    role: UserRole
+    role: Union[UserRole, str]
     email: str
     employee_id: str
     created_at: str = Field(default_factory=lambda: datetime.utcnow().isoformat() + "Z")
@@ -40,7 +40,7 @@ class SessionToken(BaseModel):
     """Signed Session Token."""
     token: str
     username: str
-    role: UserRole
+    role: Union[UserRole, str]
     expires_at: str
     full_name: str
 

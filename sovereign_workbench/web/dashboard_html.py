@@ -851,16 +851,38 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="text-[10px] text-zinc-400 uppercase font-medium block mb-1">Assigned Role</label>
-                                    <select id="onboard-role" class="w-full surface-input rounded-lg p-2 text-xs">
-                                        <option value="INSPECTION_ENGINEER" selected>INSPECTION_ENGINEER</option>
-                                        <option value="AUDITOR">AUDITOR</option>
-                                        <option value="REFINERY_ADMIN">REFINERY_ADMIN</option>
-                                    </select>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label class="text-[10px] text-zinc-400 uppercase font-medium">Assigned Role</label>
+                                        <button type="button" onclick="createRolePrompt()" class="text-brand-500 hover:text-brand-400 font-semibold text-[11px]">+ Add Role</button>
+                                    </div>
+                                    <div class="flex items-center space-x-1.5">
+                                        <select id="onboard-role" class="flex-1 surface-input rounded-lg p-2 text-xs mono">
+                                            <option value="INSPECTION_ENGINEER" selected>INSPECTION_ENGINEER</option>
+                                            <option value="AUDITOR">AUDITOR</option>
+                                            <option value="REFINERY_ADMIN">REFINERY_ADMIN</option>
+                                            <option value="OPERATOR">OPERATOR</option>
+                                            <option value="SAFETY_OFFICER">SAFETY_OFFICER</option>
+                                            <option value="PROCESS_LEAD">PROCESS_LEAD</option>
+                                            <option value="MAINTENANCE_SUPERVISOR">MAINTENANCE_SUPERVISOR</option>
+                                            <option value="CORROSION_SPECIALIST">CORROSION_SPECIALIST</option>
+                                        </select>
+                                        <button type="button" onclick="createRolePrompt()" class="px-2.5 py-2 rounded-lg bg-zinc-850 hover:bg-zinc-750 text-brand-400 text-xs font-mono font-bold" title="Add New Role">+</button>
+                                    </div>
                                 </div>
                                 <button onclick="handleOnboardUser()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium py-2 rounded-lg text-xs transition">
                                     Provision &amp; Assign Random Password
                                 </button>
+                            </div>
+                        </div>
+
+                        <!-- Active Roles Registry Card -->
+                        <div class="surface-panel rounded-xl p-4 border border-zinc-800 space-y-2.5 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="font-semibold text-zinc-200 block text-xs">Refinery Roles Registry</span>
+                                <button type="button" onclick="createRolePrompt()" class="text-xs text-brand-emerald hover:text-emerald-300 font-medium">+ New Role</button>
+                            </div>
+                            <div id="roles-badge-container" class="flex flex-wrap gap-1.5 max-h-[140px] overflow-y-auto">
+                                <!-- Populated dynamically with roles chips -->
                             </div>
                         </div>
                     </div>
@@ -1035,6 +1057,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 panel.classList.remove('hidden');
                 triggerAdminPasswordGen();
                 loadPersonnelTable();
+                loadRolesList();
             } else {
                 lockBanner.classList.remove('hidden');
                 panel.classList.add('hidden');
@@ -1300,6 +1323,93 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 `;
                 body.appendChild(div);
             });
+        }
+
+        async function loadRolesList() {
+            try {
+                const res = await fetch('/api/v1/auth/roles');
+                const data = await res.json();
+                const roles = data.roles || [];
+                
+                // Update dropdown in onboarding form
+                const selectEl = document.getElementById('onboard-role');
+                if (selectEl) {
+                    const currentVal = selectEl.value;
+                    selectEl.innerHTML = '';
+                    roles.forEach(r => {
+                        const opt = document.createElement('option');
+                        opt.value = r;
+                        opt.innerText = r;
+                        if (r === currentVal) opt.selected = true;
+                        selectEl.appendChild(opt);
+                    });
+                }
+
+                // Update roles badges container
+                const badgeContainer = document.getElementById('roles-badge-container');
+                if (badgeContainer) {
+                    badgeContainer.innerHTML = '';
+                    const standardRoles = ['REFINERY_ADMIN', 'INSPECTION_ENGINEER', 'AUDITOR', 'OPERATOR'];
+                    roles.forEach(r => {
+                        const isStandard = standardRoles.includes(r);
+                        const chip = document.createElement('div');
+                        chip.className = `flex items-center space-x-1.5 px-2.5 py-1 rounded-lg text-xs font-mono border ${r === 'REFINERY_ADMIN' ? 'bg-amber-950/70 border-amber-800/80 text-amber-300' : 'bg-zinc-900 border-zinc-800 text-zinc-300'}`;
+                        chip.innerHTML = `
+                            <span>${r}</span>
+                            ${!isStandard ? `<button onclick="deleteRoleDirect('${r}')" class="text-zinc-500 hover:text-rose-400 text-xs ml-1 font-bold" title="Delete custom role">×</button>` : `<span class="text-[9px] text-zinc-500">core</span>`}
+                        `;
+                        badgeContainer.appendChild(chip);
+                    });
+                }
+            } catch(e) {
+                console.error("Failed to load roles:", e);
+            }
+        }
+
+        async function createRolePrompt() {
+            const roleName = prompt("Enter new Refinery Role Name (e.g. SAFETY_OFFICER, HAZMAT_COORDINATOR, CORROSION_SPECIALIST):");
+            if (!roleName) return;
+            const normalized = roleName.trim().toUpperCase().replace(/\s+/g, '_');
+            try {
+                const res = await fetch('/api/v1/auth/roles', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentSessionToken}`
+                    },
+                    body: JSON.stringify({ role_name: normalized })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast(`Created role ${normalized}`, 'emerald');
+                    await loadRolesList();
+                    const selectEl = document.getElementById('onboard-role');
+                    if (selectEl) selectEl.value = normalized;
+                } else {
+                    showToast(data.detail || 'Error creating role', 'rose');
+                }
+            } catch(e) {
+                showToast('Failed to create role', 'rose');
+            }
+        }
+
+        async function deleteRoleDirect(roleName) {
+            if (!confirm(`Delete custom role '${roleName}'?`)) return;
+            try {
+                const res = await fetch(`/api/v1/auth/roles/${roleName}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${currentSessionToken}` }
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast(`Deleted role ${roleName}`, 'emerald');
+                    loadRolesList();
+                } else {
+                    showToast(data.detail || 'Cannot delete role', 'rose');
+                }
+            } catch(e) {
+                showToast('Failed to delete role', 'rose');
+            }
         }
 
         function loadScenario(k) {
