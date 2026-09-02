@@ -63,6 +63,14 @@ class SovereignConfig:
     def get_all_parameters(self) -> Dict[str, ConfigParameter]:
         return self._parameters.copy()
 
+    def delete_parameter(self, key: str) -> bool:
+        if key in self._parameters:
+            del self._parameters[key]
+            self._persist()
+            logger.info(f"Deleted SovereignConfig '{key}'.")
+            return True
+        return False
+
     def _persist(self) -> None:
         if self.persistence_path:
             try:

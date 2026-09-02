@@ -656,7 +656,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     <div class="col-span-12 lg:col-span-4 surface-panel rounded-xl p-3.5 border border-zinc-800 space-y-2 h-[420px] flex flex-col">
                         <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
                             <span id="sbase-selected-col-title" class="font-semibold text-zinc-300">Documents</span>
-                            <button onclick="createDbDocumentPrompt()" class="text-brand-emerald hover:text-emerald-400 font-medium text-[11px]">+ Add Doc</button>
+                            <div class="flex items-center space-x-1.5">
+                                <button onclick="createDbDocumentPrompt()" class="text-brand-emerald hover:text-emerald-400 font-medium text-[11px]">+ Add Doc</button>
+                                <button onclick="deleteCurrentCollection()" class="text-rose-500/60 hover:text-rose-400 text-[11px] ml-1" title="Delete entire collection">🗑️</button>
+                            </div>
                         </div>
                         <div id="sbase-doc-list" class="flex-1 overflow-y-auto space-y-1 text-xs mono">
                             <!-- Populated dynamically -->
@@ -668,11 +671,17 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                         <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
                             <span id="sbase-selected-doc-title" class="font-semibold text-zinc-300">Document Payload</span>
                             <div class="flex items-center space-x-1.5">
-                                <button onclick="saveSelectedDbDoc()" class="px-2.5 py-1 rounded bg-brand-500 hover:bg-brand-600 text-white text-[10px]">Save</button>
-                                <button onclick="deleteSelectedDbDoc()" class="px-2 py-1 rounded bg-zinc-850 hover:bg-rose-950 text-rose-400 text-[10px]">Delete</button>
+                                <button onclick="duplicateSelectedDbDoc()" class="px-2 py-1 rounded bg-zinc-850 hover:bg-zinc-700 text-zinc-300 text-[10px]" title="Duplicate document">⧉ Clone</button>
+                                <button onclick="renameSelectedDbDoc()" class="px-2 py-1 rounded bg-zinc-850 hover:bg-zinc-700 text-zinc-300 text-[10px]" title="Rename document ID">✏️ Rename</button>
+                                <button onclick="saveSelectedDbDoc()" class="px-2.5 py-1 rounded bg-brand-500 hover:bg-brand-600 text-white text-[10px]">💾 Save</button>
+                                <button onclick="deleteSelectedDbDoc()" class="px-2 py-1 rounded bg-zinc-850 hover:bg-rose-950 text-rose-400 text-[10px]">🗑️ Delete</button>
                             </div>
                         </div>
                         <textarea id="sbase-doc-json-editor" class="flex-1 w-full surface-input rounded-lg p-2.5 text-xs mono text-zinc-200 resize-none font-mono" placeholder="Select a document to inspect fields..."></textarea>
+                        <div id="sbase-editor-status" class="text-[10px] text-zinc-500 flex justify-between items-center">
+                            <span id="sbase-editor-msg"></span>
+                            <span id="sbase-editor-size"></span>
+                        </div>
                     </div>
                 </div>
 
@@ -716,7 +725,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                             <h3 class="font-semibold text-zinc-200">Dynamic Remote Configuration</h3>
                             <p class="text-[11px] text-zinc-500">Live feature flags &amp; engineering thresholds (Zero Server Restart)</p>
                         </div>
-                        <button onclick="loadRemoteConfigs()" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1.5 rounded-lg transition font-medium">Refresh Flags</button>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="addRemoteConfigPrompt()" class="text-xs bg-brand-500 hover:bg-brand-600 text-white px-3 py-1.5 rounded-lg transition font-medium">+ Add Flag</button>
+                            <button onclick="loadRemoteConfigs()" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1.5 rounded-lg transition font-medium">Refresh</button>
+                        </div>
                     </div>
                     <div id="sbase-config-table" class="space-y-2 text-xs font-mono">
                         <!-- Populated dynamically -->
@@ -1727,9 +1739,14 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                                 <span>SHA: <code class="text-brand-emerald">${(file.sha256_hash || '').substring(0, 10)}...</code></span>
                             </div>
                         </div>
-                        <button onclick="deleteBlobDirect('${file.name}')" class="text-zinc-500 hover:text-rose-400 p-1 transition">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                        </button>
+                        <div class="flex items-center space-x-1">
+                            <button onclick="downloadBlobDirect('${file.name}')" class="text-zinc-500 hover:text-brand-400 p-1 transition" title="Download">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            </button>
+                            <button onclick="deleteBlobDirect('${file.name}')" class="text-zinc-500 hover:text-rose-400 p-1 transition" title="Delete">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            </button>
+                        </div>
                     `;
                     table.appendChild(div);
                 });
@@ -1805,7 +1822,9 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                                 </button>
                             ` : `
                                 <span class="text-xs text-zinc-200 font-bold bg-zinc-900 px-2.5 py-1 rounded border border-zinc-800">${param.value}</span>
+                                <button onclick="editRemoteConfigValue('${k}', '${param.value}', '${param.value_type}')" class="px-2 py-1 rounded bg-zinc-850 hover:bg-zinc-700 text-zinc-300 text-[10px]">✏️ Edit</button>
                             `}
+                            <button onclick="deleteRemoteConfig('${k}')" class="px-1.5 py-1 rounded text-rose-500/50 hover:text-rose-400 text-[10px]" title="Delete config key">🗑️</button>
                         </div>
                     `;
                     table.appendChild(div);
@@ -1826,6 +1845,173 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 }
             } catch(e) {}
         }
+
+        async function editRemoteConfigValue(key, currentVal, valType) {
+            const newVal = prompt(`Edit '${key}' (type: ${valType}):`, currentVal);
+            if (newVal === null || newVal === currentVal) return;
+            let parsed = newVal;
+            if (valType === 'number' || valType === 'float' || valType === 'integer') {
+                parsed = parseFloat(newVal);
+                if (isNaN(parsed)) { showToast('Invalid number', 'rose'); return; }
+            }
+            try {
+                const res = await fetch(`/api/v1/sovereign-base/config/${key}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ value: parsed })
+                });
+                if (res.ok) {
+                    showToast(`Updated '${key}' = ${parsed}`, 'emerald');
+                    loadRemoteConfigs();
+                }
+            } catch(e) { showToast('Failed to update config', 'rose'); }
+        }
+
+        async function deleteRemoteConfig(key) {
+            if (!confirm(`Delete config key '${key}'? This cannot be undone.`)) return;
+            try {
+                const res = await fetch(`/api/v1/sovereign-base/config/${key}`, { method: 'DELETE' });
+                if (res.ok) {
+                    showToast(`Deleted config '${key}'`, 'emerald');
+                    loadRemoteConfigs();
+                } else {
+                    showToast('Failed to delete config key', 'rose');
+                }
+            } catch(e) { showToast('Error deleting config', 'rose'); }
+        }
+
+        async function addRemoteConfigPrompt() {
+            const key = prompt('Enter new config key (e.g. max_operating_pressure_bar):');
+            if (!key) return;
+            const val = prompt(`Enter value for '${key}' (number, true/false, or text):`);
+            if (val === null) return;
+            let parsed = val;
+            if (val === 'true') parsed = true;
+            else if (val === 'false') parsed = false;
+            else if (!isNaN(parseFloat(val)) && isFinite(val)) parsed = parseFloat(val);
+            const desc = prompt(`Enter description for '${key}':`, `Custom parameter: ${key}`);
+            try {
+                const res = await fetch(`/api/v1/sovereign-base/config/${key}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ value: parsed, description: desc || key })
+                });
+                if (res.ok) {
+                    showToast(`Created config '${key}' = ${parsed}`, 'emerald');
+                    loadRemoteConfigs();
+                }
+            } catch(e) { showToast('Failed to create config key', 'rose'); }
+        }
+
+        async function deleteCurrentCollection() {
+            if (!currentDbCollection) return;
+            if (!confirm(`Delete entire collection '${currentDbCollection}' and ALL its documents? This cannot be undone.`)) return;
+            try {
+                const res = await fetch(`/api/v1/sovereign-base/collections/${currentDbCollection}`);
+                const data = await res.json();
+                const docs = data.documents || [];
+                for (const doc of docs) {
+                    await fetch(`/api/v1/sovereign-base/collections/${currentDbCollection}/${doc.id}`, { method: 'DELETE' });
+                }
+                showToast(`Deleted collection '${currentDbCollection}' (${docs.length} docs)`, 'emerald');
+                currentDbCollection = null;
+                currentDbDocId = null;
+                document.getElementById('sbase-doc-list').innerHTML = '';
+                document.getElementById('sbase-doc-json-editor').value = '';
+                document.getElementById('sbase-selected-col-title').innerText = 'Documents';
+                document.getElementById('sbase-selected-doc-title').innerText = 'Document Payload';
+                loadDbCollections();
+            } catch(e) { showToast('Failed to delete collection', 'rose'); }
+        }
+
+        async function duplicateSelectedDbDoc() {
+            if (!currentDbCollection || !currentDbDocId) {
+                showToast('Select a document to clone', 'rose');
+                return;
+            }
+            const newId = prompt(`Clone '${currentDbDocId}' — enter new document ID:`, `${currentDbDocId}_copy`);
+            if (!newId) return;
+            try {
+                const text = document.getElementById('sbase-doc-json-editor').value;
+                const parsed = JSON.parse(text);
+                const res = await fetch(`/api/v1/sovereign-base/collections/${currentDbCollection}/${newId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: parsed })
+                });
+                if (res.ok) {
+                    showToast(`Cloned as '${newId}' in ${currentDbCollection}`, 'emerald');
+                    selectDbCollection(currentDbCollection);
+                }
+            } catch(e) { showToast('Invalid JSON — fix before cloning', 'rose'); }
+        }
+
+        async function renameSelectedDbDoc() {
+            if (!currentDbCollection || !currentDbDocId) {
+                showToast('Select a document to rename', 'rose');
+                return;
+            }
+            const newId = prompt(`Rename '${currentDbDocId}' — enter new document ID:`, currentDbDocId);
+            if (!newId || newId === currentDbDocId) return;
+            try {
+                const text = document.getElementById('sbase-doc-json-editor').value;
+                const parsed = JSON.parse(text);
+                // Create new doc with same data
+                await fetch(`/api/v1/sovereign-base/collections/${currentDbCollection}/${newId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: parsed })
+                });
+                // Delete old doc
+                await fetch(`/api/v1/sovereign-base/collections/${currentDbCollection}/${currentDbDocId}`, { method: 'DELETE' });
+                showToast(`Renamed '${currentDbDocId}' → '${newId}'`, 'emerald');
+                currentDbDocId = newId;
+                selectDbCollection(currentDbCollection);
+            } catch(e) { showToast('Rename failed — check JSON validity', 'rose'); }
+        }
+
+        async function downloadBlobDirect(blobName) {
+            const bName = document.getElementById('sbase-bucket-select').value;
+            try {
+                const res = await fetch(`/api/v1/sovereign-base/storage/buckets/${bName}/${blobName}/download`);
+                if (res.ok) {
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = blobName;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    showToast(`Downloaded '${blobName}'`, 'emerald');
+                } else {
+                    showToast('Download failed', 'rose');
+                }
+            } catch(e) { showToast('Download error', 'rose'); }
+        }
+
+        // Editor status bar — update on keyup
+        document.addEventListener('DOMContentLoaded', () => {
+            const editor = document.getElementById('sbase-doc-json-editor');
+            if (editor) {
+                editor.addEventListener('input', () => {
+                    const msgEl = document.getElementById('sbase-editor-msg');
+                    const sizeEl = document.getElementById('sbase-editor-size');
+                    if (!msgEl || !sizeEl) return;
+                    const text = editor.value;
+                    sizeEl.innerText = `${text.length} chars`;
+                    try {
+                        JSON.parse(text);
+                        msgEl.innerText = '✓ Valid JSON';
+                        msgEl.className = 'text-[10px] text-emerald-500';
+                    } catch(e) {
+                        msgEl.innerText = '✗ Invalid JSON';
+                        msgEl.className = 'text-[10px] text-rose-400';
+                    }
+                });
+            }
+        });
 
         async function checkGatewayHealth() {
             try {

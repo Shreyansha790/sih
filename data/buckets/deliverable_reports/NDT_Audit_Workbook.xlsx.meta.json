@@ -3,10 +3,10 @@
   "bucket": "deliverable_reports",
   "size_bytes": 7637,
   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "sha256_hash": "1af49df9f97c633f9deff895615ecd7443416223dc72ff30070d207120b6fb7a",
-  "created_time": 1788336883.5655465,
+  "sha256_hash": "b401b4355ea6296d12f12a04ad7ad035518f075cebe0faf1059795b95181c38f",
+  "created_time": 1788358249.9357362,
   "custom_metadata": {
-    "task_id": "1288484c-f722-4b60-8e66-774bad40846f",
+    "task_id": "27599b40-2259-4638-84c8-897cb6ec7e75",
     "type": "xlsx_audit_workbook"
   }
 }

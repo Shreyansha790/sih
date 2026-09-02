@@ -638,6 +638,23 @@ def create_app() -> FastAPI:
         )
         return param.model_dump()
 
+    @app.delete("/api/v1/sovereign-base/config/{key}")
+    async def delete_remote_config(key: str):
+        success = s_config.delete_parameter(key)
+        if not success:
+            raise HTTPException(status_code=404, detail=f"Config key '{key}' not found.")
+        return {"status": "deleted", "key": key}
+
+    @app.get("/api/v1/sovereign-base/storage/buckets/{bucket_name}/{blob_name}/download")
+    async def download_bucket_blob(bucket_name: str, blob_name: str):
+        data = s_storage.bucket(bucket_name).download_bytes(blob_name)
+        if data is None:
+            raise HTTPException(status_code=404, detail=f"Blob '{blob_name}' not found in '{bucket_name}'.")
+        from starlette.responses import Response
+        return Response(content=data, media_type="application/octet-stream", headers={
+            "Content-Disposition": f'attachment; filename="{blob_name}"'
+        })
+
     @app.get("/api/v1/artifacts/{artifact_filename}")
     async def get_artifact(artifact_filename: str):
         file_path = os.path.join("artifacts", artifact_filename)

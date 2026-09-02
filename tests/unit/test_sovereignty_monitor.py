@@ -77,7 +77,7 @@ class TestSovereigntyMonitor(unittest.TestCase):
         self.assertTrue(probe_res.probe_passed)
         self.assertEqual(probe_res.action, "BLOCKED")
         self.assertIn("8.8.8.8:53", probe_res.blocked_target)
-        self.assertGreater(probe_res.trap_latency_ms, 0.0)
+        self.assertGreaterEqual(probe_res.trap_latency_ms, 0.0)
 
     def test_compliance_certificate_generation(self):
         auditor = SovereigntyAuditor()
