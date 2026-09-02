@@ -187,6 +187,36 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         </div>
     </div>
 
+    <!-- FIREBASE STORAGE UPLOAD MODAL -->
+    <div id="sbase-upload-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="surface-panel rounded-xl p-6 max-w-md w-full shadow-2xl border border-zinc-700 space-y-4">
+            <div class="flex items-center justify-between pb-2 border-b border-zinc-800">
+                <div class="flex items-center space-x-2">
+                    <span class="text-base">📦</span>
+                    <h3 class="text-xs font-bold text-zinc-100 font-sans">Upload File to Storage Bucket</h3>
+                </div>
+                <button onclick="document.getElementById('sbase-upload-modal').classList.add('hidden')" class="text-zinc-500 hover:text-zinc-300 font-bold">&times;</button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="font-medium text-zinc-400 block mb-1">Target Object Name</label>
+                    <input type="text" id="sbase-upload-filename" placeholder="e.g. ultrasonic_scan_grid_pt03.dat" class="w-full surface-input rounded-lg px-3 py-2 text-xs mono">
+                </div>
+                <div>
+                    <label class="font-medium text-zinc-400 block mb-1">File Contents / Raw Bytes</label>
+                    <textarea id="sbase-upload-content" rows="6" placeholder="Paste file content, JSON, or text report..." class="w-full surface-input rounded-lg p-2.5 text-xs mono resize-none"></textarea>
+                </div>
+                <div class="flex items-center justify-end space-x-2 pt-2">
+                    <button onclick="document.getElementById('sbase-upload-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-zinc-850 hover:bg-zinc-800 text-zinc-400 text-xs">Cancel</button>
+                    <button onclick="uploadBlobDirect(); document.getElementById('sbase-upload-modal').classList.add('hidden');" class="px-4 py-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-medium text-xs">
+                        Upload to Bucket
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================================================================== -->
     <!-- LEFT SIDEBAR NAVIGATION (260px) -->
     <!-- ==================================================================== -->
@@ -618,89 +648,120 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             </div>
 
             <!-- ================================================================ -->
-            <!-- VIEW: SOVEREIGNBASE (ON-PREMISE FIREBASE BAAS CONSOLE) -->
+            <!-- VIEW: SOVEREIGNBASE (AUTHENTIC FIREBASE CONSOLE EXPERIENCE) -->
             <!-- ================================================================ -->
             <div id="view-sovereignbase" class="hidden space-y-5">
                 
-                <!-- BaaS Header & Sub-Navigation -->
+                <!-- Firebase Project Brand Header Bar -->
                 <div class="surface-panel rounded-xl p-4 border border-zinc-800 flex items-center justify-between">
-                    <div>
-                        <div class="flex items-center space-x-2">
-                            <span class="text-xs font-semibold text-zinc-100">SovereignBase Enterprise Console</span>
-                            <span class="text-[9px] px-2 py-0.5 rounded bg-amber-950/80 text-amber-400 border border-amber-800/80 font-mono">100% On-Premise BaaS</span>
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center font-bold text-base border border-amber-500/20">
+                            🔥
                         </div>
-                        <p class="text-[11px] text-zinc-500">Air-gapped NoSQL Document DB, Object Buckets, and Dynamic Feature Flags</p>
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <h2 class="text-xs font-bold text-zinc-100 font-sans tracking-tight">mrpl-refinery-sovereign</h2>
+                                <span class="text-[9px] px-2 py-0.5 rounded bg-amber-950/80 text-amber-400 border border-amber-800/80 font-mono">Sovereign Air-Gap Plan</span>
+                            </div>
+                            <p class="text-[11px] text-zinc-500 font-sans">Firebase-compatible NoSQL Document DB, Object Buckets, Functions &amp; Remote Config</p>
+                        </div>
                     </div>
 
-                    <div class="flex items-center space-x-1.5 text-xs">
-                        <button onclick="switchSovereignBaseTab('firestore')" id="sbase-tab-firestore" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-100 font-medium">SovereignStore (NoSQL)</button>
-                        <button onclick="switchSovereignBaseTab('storage')" id="sbase-tab-storage" class="px-3 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850">SovereignStorage (Buckets)</button>
-                        <button onclick="switchSovereignBaseTab('config')" id="sbase-tab-config" class="px-3 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850">SovereignConfig (Remote Flags)</button>
+                    <!-- Firebase Services Tabs -->
+                    <div class="flex items-center space-x-1 text-xs">
+                        <button onclick="switchSovereignBaseTab('firestore')" id="sbase-tab-firestore" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-100 font-medium transition">🔥 Firestore Database</button>
+                        <button onclick="switchSovereignBaseTab('storage')" id="sbase-tab-storage" class="px-3 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850 transition">📦 Storage</button>
+                        <button onclick="switchSovereignBaseTab('functions')" id="sbase-tab-functions" class="px-3 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850 transition">⚡ Functions</button>
+                        <button onclick="switchSovereignBaseTab('config')" id="sbase-tab-config" class="px-3 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850 transition">🎛️ Remote Config</button>
                     </div>
                 </div>
 
-                <!-- SUB-VIEW 1: SOVEREIGNSTORE (FIRESTORE CLONE) -->
-                <div id="sbase-content-firestore" class="grid grid-cols-12 gap-4">
-                    <!-- Column 1: Collections (3 cols) -->
-                    <div class="col-span-12 lg:col-span-3 surface-panel rounded-xl p-3.5 border border-zinc-800 space-y-2 h-[420px] flex flex-col">
-                        <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
-                            <span class="font-semibold text-zinc-300">Collections</span>
-                            <button onclick="createDbCollectionPrompt()" class="text-brand-500 hover:text-brand-400 font-bold">+</button>
+                <!-- SUB-VIEW 1: FIRESTORE DATABASE (AUTHENTIC 3-COLUMN STUDIO) -->
+                <div id="sbase-content-firestore" class="space-y-3">
+                    
+                    <!-- Firestore Path Breadcrumbs -->
+                    <div class="p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-between text-xs font-mono">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-zinc-500">(default)</span>
+                            <span class="text-zinc-600">&gt;</span>
+                            <span id="sbase-breadcrumb-col" class="text-brand-400 font-semibold">pipe_inspections</span>
+                            <span class="text-zinc-600">&gt;</span>
+                            <span id="sbase-breadcrumb-doc" class="text-zinc-200 font-semibold">10-FW-204</span>
                         </div>
-                        <div id="sbase-col-list" class="flex-1 overflow-y-auto space-y-1 text-xs mono">
-                            <!-- Populated dynamically -->
-                        </div>
-                    </div>
-
-                    <!-- Column 2: Documents in Collection (4 cols) -->
-                    <div class="col-span-12 lg:col-span-4 surface-panel rounded-xl p-3.5 border border-zinc-800 space-y-2 h-[420px] flex flex-col">
-                        <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
-                            <span id="sbase-selected-col-title" class="font-semibold text-zinc-300">Documents</span>
-                            <button onclick="createDbDocumentPrompt()" class="text-brand-emerald hover:text-emerald-400 font-medium text-[11px]">+ Add Doc</button>
-                        </div>
-                        <div id="sbase-doc-list" class="flex-1 overflow-y-auto space-y-1 text-xs mono">
-                            <!-- Populated dynamically -->
+                        <div class="flex items-center space-x-2 text-[11px]">
+                            <button onclick="toggleFirestoreViewMode('tree')" id="btn-mode-tree" class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 font-medium">Fields Tree</button>
+                            <button onclick="toggleFirestoreViewMode('json')" id="btn-mode-json" class="px-2 py-0.5 rounded text-zinc-500 hover:text-zinc-300">Raw JSON</button>
                         </div>
                     </div>
 
-                    <!-- Column 3: Document JSON Inspector / Editor (5 cols) -->
-                    <div class="col-span-12 lg:col-span-5 surface-panel rounded-xl p-3.5 border border-zinc-800 space-y-2 h-[420px] flex flex-col">
-                        <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
-                            <span id="sbase-selected-doc-title" class="font-semibold text-zinc-300">Document Payload</span>
-                            <div class="flex items-center space-x-1.5">
-                                <button onclick="saveSelectedDbDoc()" class="px-2.5 py-1 rounded bg-brand-500 hover:bg-brand-600 text-white text-[10px]">Save</button>
-                                <button onclick="deleteSelectedDbDoc()" class="px-2 py-1 rounded bg-zinc-850 hover:bg-rose-950 text-rose-400 text-[10px]">Delete</button>
+                    <!-- 3-Column Studio -->
+                    <div class="grid grid-cols-12 gap-4">
+                        <!-- Column 1: Collections (3 cols) -->
+                        <div class="col-span-12 lg:col-span-3 surface-panel rounded-xl p-3.5 border border-zinc-800 space-y-2 h-[450px] flex flex-col">
+                            <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
+                                <span class="font-semibold text-zinc-300">Collections</span>
+                                <button onclick="createDbCollectionPrompt()" class="text-brand-500 hover:text-brand-400 font-bold text-xs bg-zinc-850 px-2 py-0.5 rounded border border-zinc-750">+ Start</button>
+                            </div>
+                            <div id="sbase-col-list" class="flex-1 overflow-y-auto space-y-1 text-xs mono">
+                                <!-- Populated dynamically -->
                             </div>
                         </div>
-                        <textarea id="sbase-doc-json-editor" class="flex-1 w-full surface-input rounded-lg p-2.5 text-xs mono text-zinc-200 resize-none font-mono" placeholder="Select a document to inspect fields..."></textarea>
+
+                        <!-- Column 2: Documents in Collection (4 cols) -->
+                        <div class="col-span-12 lg:col-span-4 surface-panel rounded-xl p-3.5 border border-zinc-800 space-y-2 h-[450px] flex flex-col">
+                            <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
+                                <span id="sbase-selected-col-title" class="font-semibold text-zinc-300">Documents</span>
+                                <button onclick="createDbDocumentPrompt()" class="text-brand-emerald hover:text-emerald-400 font-medium text-[11px] bg-zinc-850 px-2 py-0.5 rounded border border-zinc-750">+ Add document</button>
+                            </div>
+                            <div id="sbase-doc-list" class="flex-1 overflow-y-auto space-y-1 text-xs mono">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Column 3: Fields Tree Inspector / Editor (5 cols) -->
+                        <div class="col-span-12 lg:col-span-5 surface-panel rounded-xl p-3.5 border border-zinc-800 space-y-2 h-[450px] flex flex-col">
+                            <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
+                                <span id="sbase-selected-doc-title" class="font-semibold text-zinc-300">Document Fields</span>
+                                <div class="flex items-center space-x-1.5">
+                                    <button onclick="promptAddField()" class="px-2.5 py-1 rounded bg-brand-500/20 text-brand-400 border border-brand-500/30 text-[10px] font-semibold">+ Add field</button>
+                                    <button onclick="deleteSelectedDbDoc()" class="px-2 py-1 rounded bg-zinc-850 hover:bg-rose-950 text-rose-400 text-[10px]">Delete doc</button>
+                                </div>
+                            </div>
+                            
+                            <!-- Fields Tree Container -->
+                            <div id="sbase-fields-tree-container" class="flex-1 overflow-y-auto space-y-2 text-xs font-mono">
+                                <!-- Populated dynamically with field rows -->
+                            </div>
+
+                            <!-- Raw JSON Editor View (Hidden by default) -->
+                            <textarea id="sbase-doc-json-editor" class="hidden flex-1 w-full surface-input rounded-lg p-2.5 text-xs mono text-zinc-200 resize-none font-mono" placeholder="Select a document to inspect fields..."></textarea>
+                        </div>
                     </div>
                 </div>
 
-                <!-- SUB-VIEW 2: SOVEREIGNSTORAGE (BUCKETS EXPLORER) -->
-                <div id="sbase-content-storage" class="hidden grid grid-cols-12 gap-4">
-                    <!-- Left: Bucket Selector & Upload (4 cols) -->
-                    <div class="col-span-12 lg:col-span-4 surface-panel rounded-xl p-4 border border-zinc-800 space-y-3">
-                        <div class="text-xs font-semibold text-zinc-200">Storage Buckets</div>
-                        <select id="sbase-bucket-select" onchange="loadSelectedBucketBlobs()" class="w-full surface-input rounded-lg p-2 text-xs">
-                            <option value="inspection_scans">inspection_scans</option>
-                            <option value="pid_drawings">pid_drawings</option>
-                            <option value="deliverable_reports">deliverable_reports</option>
-                        </select>
-
-                        <div class="pt-2 border-t border-zinc-800 space-y-2 text-xs">
-                            <span class="font-medium text-zinc-300 block text-[11px]">Upload File to Bucket</span>
-                            <input type="text" id="sbase-upload-filename" placeholder="e.g. weld_radiograph_01.dat" class="w-full surface-input rounded-lg p-2 text-xs mono">
-                            <textarea id="sbase-upload-content" rows="4" placeholder="File content / text payload..." class="w-full surface-input rounded-lg p-2 text-xs mono"></textarea>
-                            <button onclick="uploadBlobDirect()" class="w-full bg-brand-500 hover:bg-brand-600 text-white py-2 rounded-lg text-xs font-medium transition">
-                                Upload to Local Bucket
+                <!-- SUB-VIEW 2: FIREBASE STORAGE (BUCKET EXPLORER) -->
+                <div id="sbase-content-storage" class="hidden space-y-3">
+                    <!-- Storage Path Breadcrumb Bar -->
+                    <div class="p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-between text-xs font-mono">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-zinc-500">gs://mrpl-storage/</span>
+                            <select id="sbase-bucket-select" onchange="loadSelectedBucketBlobs()" class="bg-zinc-900 border border-zinc-700 text-brand-400 rounded px-2 py-0.5 text-xs">
+                                <option value="inspection_scans">inspection_scans</option>
+                                <option value="pid_drawings">pid_drawings</option>
+                                <option value="deliverable_reports">deliverable_reports</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="document.getElementById('sbase-upload-modal').classList.remove('hidden')" class="px-3 py-1 rounded bg-brand-500 hover:bg-brand-600 text-white font-medium text-xs transition">
+                                Upload file
                             </button>
                         </div>
                     </div>
 
-                    <!-- Right: Blobs in Bucket (8 cols) -->
-                    <div class="col-span-12 lg:col-span-8 surface-panel rounded-xl p-4 border border-zinc-800 space-y-3 h-[420px] flex flex-col">
+                    <!-- Files Table -->
+                    <div class="surface-panel rounded-xl p-4 border border-zinc-800 space-y-2 h-[450px] flex flex-col">
                         <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
-                            <span id="sbase-bucket-title" class="font-semibold text-zinc-200">Bucket Files</span>
+                            <span id="sbase-bucket-title" class="font-semibold text-zinc-200">Files</span>
                             <span id="sbase-bucket-file-count" class="text-[10px] text-zinc-500 mono">0 Files</span>
                         </div>
                         <div id="sbase-blobs-table" class="flex-1 overflow-y-auto space-y-2 text-xs font-mono">
@@ -709,17 +770,74 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     </div>
                 </div>
 
-                <!-- SUB-VIEW 3: SOVEREIGNCONFIG (REMOTE FLAGS) -->
-                <div id="sbase-content-config" class="hidden surface-panel rounded-xl p-4 border border-zinc-800 space-y-3">
-                    <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
-                        <div>
-                            <h3 class="font-semibold text-zinc-200">Dynamic Remote Configuration</h3>
-                            <p class="text-[11px] text-zinc-500">Live feature flags &amp; engineering thresholds (Zero Server Restart)</p>
+                <!-- SUB-VIEW 3: FIREBASE FUNCTIONS (EVENT TRIGGERS & LOGS) -->
+                <div id="sbase-content-functions" class="hidden space-y-4">
+                    <div class="surface-panel rounded-xl p-4 border border-zinc-800 space-y-3">
+                        <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
+                            <div>
+                                <h3 class="font-semibold text-zinc-200">Sovereign Functions Dashboard</h3>
+                                <p class="text-[11px] text-zinc-500">Event-driven triggers executing 100% on-premise on document/file changes</p>
+                            </div>
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-400 border border-emerald-800/80 mono">3 Triggers Active</span>
                         </div>
-                        <button onclick="loadRemoteConfigs()" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1.5 rounded-lg transition font-medium">Refresh Flags</button>
+
+                        <!-- Functions Table -->
+                        <div class="space-y-2 text-xs font-mono">
+                            <div class="p-3 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-between">
+                                <div class="space-y-0.5">
+                                    <div class="flex items-center space-x-2">
+                                        <span class="font-bold text-zinc-100 font-sans">onInspectionDocWrite</span>
+                                        <span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-950 text-amber-400">Firestore Trigger</span>
+                                        <span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-400">Active 🟢</span>
+                                    </div>
+                                    <p class="text-[11px] text-zinc-500 font-sans">Listens to <code>pipe_inspections/*</code> writes and updates asset health stats</p>
+                                </div>
+                                <div class="text-[11px] text-zinc-400">14 executions</div>
+                            </div>
+
+                            <div class="p-3 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-between">
+                                <div class="space-y-0.5">
+                                    <div class="flex items-center space-x-2">
+                                        <span class="font-bold text-zinc-100 font-sans">onScanUploadAutoRAG</span>
+                                        <span class="text-[9px] px-1.5 py-0.2 rounded bg-blue-950 text-blue-400">Storage Trigger</span>
+                                        <span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-400">Active 🟢</span>
+                                    </div>
+                                    <p class="text-[11px] text-zinc-500 font-sans">Automatically chunks &amp; indexes new radiographic reports in <code>inspection_scans</code></p>
+                                </div>
+                                <div class="text-[11px] text-zinc-400">8 executions</div>
+                            </div>
+
+                            <div class="p-3 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-between">
+                                <div class="space-y-0.5">
+                                    <div class="flex items-center space-x-2">
+                                        <span class="font-bold text-zinc-100 font-sans">onSafetyAlertDispatch</span>
+                                        <span class="text-[9px] px-1.5 py-0.2 rounded bg-rose-950 text-rose-400">Alert Trigger</span>
+                                        <span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-400">Active 🟢</span>
+                                    </div>
+                                    <p class="text-[11px] text-zinc-500 font-sans">Dispatches emergency notifications when wall thickness drops below critical limits</p>
+                                </div>
+                                <div class="text-[11px] text-zinc-400">2 executions</div>
+                            </div>
+                        </div>
                     </div>
-                    <div id="sbase-config-table" class="space-y-2 text-xs font-mono">
-                        <!-- Populated dynamically -->
+                </div>
+
+                <!-- SUB-VIEW 4: FIREBASE REMOTE CONFIG (PARAMETERS TABLE) -->
+                <div id="sbase-content-config" class="hidden space-y-4">
+                    <div class="surface-panel rounded-xl p-4 border border-zinc-800 space-y-3">
+                        <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
+                            <div>
+                                <h3 class="font-semibold text-zinc-200">Remote Config Parameters</h3>
+                                <p class="text-[11px] text-zinc-500">Live parameter tuning and safety thresholds (Zero Server Restart)</p>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button onclick="promptAddConfigParam()" class="px-3 py-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-medium text-xs transition">+ Add parameter</button>
+                                <button onclick="loadRemoteConfigs()" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1.5 rounded-lg transition font-medium">Refresh</button>
+                            </div>
+                        </div>
+                        <div id="sbase-config-table" class="space-y-2 text-xs font-mono">
+                            <!-- Populated dynamically -->
+                        </div>
                     </div>
                 </div>
 
@@ -1527,16 +1645,18 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         let cachedDbDocuments = [];
 
         function switchSovereignBaseTab(tab) {
-            const tabs = ['firestore', 'storage', 'config'];
+            const tabs = ['firestore', 'storage', 'functions', 'config'];
             tabs.forEach(t => {
                 const el = document.getElementById(`sbase-content-${t}`);
                 const btn = document.getElementById(`sbase-tab-${t}`);
-                if (t === tab) {
-                    el.classList.remove('hidden');
-                    btn.className = "px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-100 font-medium";
-                } else {
-                    el.classList.add('hidden');
-                    btn.className = "px-3 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850";
+                if (el && btn) {
+                    if (t === tab) {
+                        el.classList.remove('hidden');
+                        btn.className = "px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-100 font-medium transition";
+                    } else {
+                        el.classList.add('hidden');
+                        btn.className = "px-3 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850 transition";
+                    }
                 }
             });
 
@@ -1571,6 +1691,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         async function selectDbCollection(colName) {
             currentDbCollection = colName;
             document.getElementById('sbase-selected-col-title').innerText = `Docs: ${colName}`;
+            const bCol = document.getElementById('sbase-breadcrumb-col');
+            if (bCol) bCol.innerText = colName;
             const listEl = document.getElementById('sbase-doc-list');
             listEl.innerHTML = `<div class="text-zinc-500 text-center py-4">Loading documents...</div>`;
 
@@ -1583,6 +1705,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 if (cachedDbDocuments.length === 0) {
                     listEl.innerHTML = `<div class="text-zinc-500 text-center py-4">No documents in collection.</div>`;
                     document.getElementById('sbase-doc-json-editor').value = '';
+                    renderFirestoreFieldTree({});
                     return;
                 }
 
@@ -1601,7 +1724,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         function selectDbDoc(docId, docData) {
             currentDbDocId = docId;
             document.getElementById('sbase-selected-doc-title').innerText = `${currentDbCollection}/${docId}`;
+            const bDoc = document.getElementById('sbase-breadcrumb-doc');
+            if (bDoc) bDoc.innerText = docId;
             document.getElementById('sbase-doc-json-editor').value = JSON.stringify(docData || {}, null, 2);
+            renderFirestoreFieldTree(docData || {});
         }
 
         async function saveSelectedDbDoc() {
@@ -1748,40 +1874,177 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             } catch(e) {}
         }
 
-        async function loadRemoteConfigs() {
-            const table = document.getElementById('sbase-config-table');
-            if (!table) return;
-            table.innerHTML = `<div class="text-zinc-500 text-center py-4">Loading parameter flags...</div>`;
+        let firestoreViewMode = 'tree';
+
+        function toggleFirestoreViewMode(mode) {
+            firestoreViewMode = mode;
+            const treeCont = document.getElementById('sbase-fields-tree-container');
+            const jsonEdit = document.getElementById('sbase-doc-json-editor');
+            const btnTree = document.getElementById('btn-mode-tree');
+            const btnJson = document.getElementById('btn-mode-json');
+
+            if (mode === 'tree') {
+                treeCont.classList.remove('hidden');
+                jsonEdit.classList.add('hidden');
+                btnTree.className = "px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 font-medium";
+                btnJson.className = "px-2 py-0.5 rounded text-zinc-500 hover:text-zinc-300";
+            } else {
+                treeCont.classList.add('hidden');
+                jsonEdit.classList.remove('hidden');
+                btnJson.className = "px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 font-medium";
+                btnTree.className = "px-2 py-0.5 rounded text-zinc-500 hover:text-zinc-300";
+            }
+        }
+
+        function renderFirestoreFieldTree(docData) {
+            const container = document.getElementById('sbase-fields-tree-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const entries = Object.entries(docData || {});
+            if (entries.length === 0) {
+                container.innerHTML = `<div class="text-zinc-500 text-center py-8">Document has no fields. Click "+ Add field" to create one.</div>`;
+                return;
+            }
+
+            entries.forEach(([key, val]) => {
+                const row = document.createElement('div');
+                row.className = "p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-between group hover:border-zinc-700 transition";
+
+                let typeLabel = 'string';
+                let valFormatted = String(val);
+                if (typeof val === 'number') typeLabel = 'number';
+                else if (typeof val === 'boolean') typeLabel = 'boolean';
+                else if (Array.isArray(val)) {
+                    typeLabel = `array [${val.length}]`;
+                    valFormatted = JSON.stringify(val);
+                } else if (typeof val === 'object' && val !== null) {
+                    typeLabel = 'map';
+                    valFormatted = JSON.stringify(val);
+                }
+
+                row.innerHTML = `
+                    <div class="flex items-center space-x-2.5 flex-1 min-w-0 pr-2">
+                        <span class="font-bold text-zinc-200 font-sans text-xs">${key}</span>
+                        <span class="text-[9px] px-1.5 py-0.2 rounded bg-zinc-850 text-amber-400 font-mono">(${typeLabel})</span>
+                        <span class="text-zinc-400 font-mono text-xs truncate flex-1">${valFormatted}</span>
+                    </div>
+                    <div class="flex items-center space-x-1 opacity-80 group-hover:opacity-100">
+                        <button onclick="promptEditField('${key}', '${encodeURIComponent(JSON.stringify(val))}', '${typeLabel}')" title="Edit field" class="text-zinc-500 hover:text-brand-400 p-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                        </button>
+                        <button onclick="deleteFirestoreField('${key}')" title="Delete field" class="text-zinc-500 hover:text-rose-400 p-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        async function promptAddField() {
+            if (!currentDbCollection || !currentDbDocId) return;
+            const fieldName = prompt('Enter Field Name:');
+            if (!fieldName) return;
+            const rawVal = prompt(`Enter Value for '${fieldName}':`);
+            if (rawVal === null) return;
+
+            let parsedVal = rawVal;
+            if (rawVal === 'true') parsedVal = true;
+            else if (rawVal === 'false') parsedVal = false;
+            else if (!isNaN(Number(rawVal)) && rawVal.trim() !== '') parsedVal = Number(rawVal);
+            else if (rawVal.startsWith('{') || rawVal.startsWith('[')) {
+                try { parsedVal = JSON.parse(rawVal); } catch(e) {}
+            }
 
             try {
-                const res = await fetch('/api/v1/sovereign-base/config');
-                const data = await res.json();
-                table.innerHTML = '';
+                // Get current doc data
+                let currentData = {};
+                try { currentData = JSON.parse(document.getElementById('sbase-doc-json-editor').value || '{}'); } catch(e) {}
+                currentData[fieldName] = parsedVal;
 
-                Object.entries(data.parameters || {}).forEach(([k, param]) => {
-                    const div = document.createElement('div');
-                    div.className = "p-3 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-between";
-                    const isBool = param.value_type === 'boolean';
-                    div.innerHTML = `
-                        <div class="space-y-0.5">
-                            <div class="flex items-center space-x-2">
-                                <span class="font-bold text-zinc-200 font-sans text-xs">${k}</span>
-                                <span class="text-[9px] px-1.5 py-0.2 rounded bg-zinc-850 text-brand-500">${param.value_type}</span>
-                            </div>
-                            <p class="text-[11px] text-zinc-500 font-sans">${param.description}</p>
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            ${isBool ? `
-                                <button onclick="toggleRemoteConfigBool('${k}', ${param.value})" class="px-3 py-1 rounded text-xs font-semibold ${param.value ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-zinc-850 text-zinc-400 border border-zinc-750'}">
-                                    ${param.value ? 'ENABLED' : 'DISABLED'}
-                                </button>
-                            ` : `
-                                <span class="text-xs text-zinc-200 font-bold bg-zinc-900 px-2.5 py-1 rounded border border-zinc-800">${param.value}</span>
-                            `}
-                        </div>
-                    `;
-                    table.appendChild(div);
+                const res = await fetch(`/api/v1/sovereign-base/collections/${currentDbCollection}/${currentDbDocId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: currentData })
                 });
+                if (res.ok) {
+                    showToast(`Added field '${fieldName}'`, 'emerald');
+                    selectDbDoc(currentDbDocId, currentData);
+                }
+            } catch(e) {}
+        }
+
+        async function promptEditField(key, encodedCurrentVal, typeLabel) {
+            let currentVal = "";
+            try { currentVal = JSON.parse(decodeURIComponent(encodedCurrentVal)); } catch(e) { currentVal = decodeURIComponent(encodedCurrentVal); }
+            const newValStr = prompt(`Edit value for '${key}':`, typeof currentVal === 'object' ? JSON.stringify(currentVal) : currentVal);
+            if (newValStr === null) return;
+
+            let parsedVal = newValStr;
+            if (newValStr === 'true') parsedVal = true;
+            else if (newValStr === 'false') parsedVal = false;
+            else if (!isNaN(Number(newValStr)) && newValStr.trim() !== '') parsedVal = Number(newValStr);
+            else if (newValStr.startsWith('{') || newValStr.startsWith('[')) {
+                try { parsedVal = JSON.parse(newValStr); } catch(e) {}
+            }
+
+            try {
+                let currentData = {};
+                try { currentData = JSON.parse(document.getElementById('sbase-doc-json-editor').value || '{}'); } catch(e) {}
+                currentData[key] = parsedVal;
+
+                const res = await fetch(`/api/v1/sovereign-base/collections/${currentDbCollection}/${currentDbDocId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: currentData })
+                });
+                if (res.ok) {
+                    showToast(`Updated '${key}'`, 'emerald');
+                    selectDbDoc(currentDbDocId, currentData);
+                }
+            } catch(e) {}
+        }
+
+        async function deleteFirestoreField(key) {
+            if (!confirm(`Delete field '${key}'?`)) return;
+            try {
+                let currentData = {};
+                try { currentData = JSON.parse(document.getElementById('sbase-doc-json-editor').value || '{}'); } catch(e) {}
+                delete currentData[key];
+
+                const res = await fetch(`/api/v1/sovereign-base/collections/${currentDbCollection}/${currentDbDocId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: currentData })
+                });
+                if (res.ok) {
+                    showToast(`Deleted field '${key}'`, 'emerald');
+                    selectDbDoc(currentDbDocId, currentData);
+                }
+            } catch(e) {}
+        }
+
+        async function promptAddConfigParam() {
+            const key = prompt('Enter Parameter Key (e.g. max_concurrent_scans):');
+            if (!key) return;
+            const val = prompt(`Enter default value for '${key}':`);
+            if (val === null) return;
+            const desc = prompt(`Enter description for '${key}':`, 'Refinery runtime threshold');
+
+            let parsed = val;
+            let valType = 'string';
+            if (val === 'true' || val === 'false') { parsed = (val === 'true'); valType = 'boolean'; }
+            else if (!isNaN(Number(val)) && val.trim() !== '') { parsed = Number(val); valType = 'number'; }
+
+            try {
+                await fetch(`/api/v1/sovereign-base/config/${key}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ value: parsed, value_type: valType, description: desc || '' })
+                });
+                showToast(`Created parameter '${key}'`, 'emerald');
+                loadRemoteConfigs();
             } catch(e) {}
         }
 

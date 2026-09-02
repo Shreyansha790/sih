@@ -77,3 +77,49 @@ Verify live diagnostic health checks and event stream integrity between the Fast
 ### Automated Test Verification
 - [ ] `python tests/run_all_tests.py` runs with 256/256 passed, 0 failures, 0 errors.
 
+## 2026-09-02T13:22:39+05:30
+
+Transform the SovereignBase developer experience to match the exact visual layout, 3-column data hierarchy, field editors, and interactive workflows of the authentic Google Firebase Console, operating 100% locally and air-gapped for MRPL.
+
+Working directory: `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih`
+Integrity mode: demo
+
+## Requirements
+
+### R1. Authentic Firebase Console Navigation & Layout
+Implement the recognizable Firebase Console visual hierarchy:
+- **Project Header**: Project Selector (`mrpl-sovereign-prod`), Spark/Blaze Sovereign plan badge, environment indicator (`Air-Gapped Local`).
+- **Left Navigation Rail**: Collapsible categories for **Build** (`Authentication`, `Firestore Database`, `Storage`, `Functions`, `Remote Config`).
+- **Tabbed Sub-Navigation**: Breadcrumbs and service tabs matching official Firebase (e.g. *Data*, *Rules*, *Indexes*, *Usage*).
+
+### R2. Firestore Database 3-Column Studio & Interactive Field Editor
+Replicate the authentic Cloud Firestore data explorer:
+- **Column 1 (Collections)**: List of root collections with search filter and `+ Start collection` modal.
+- **Column 2 (Documents)**: Document ID list with `+ Add document` (supporting auto-generated IDs or custom IDs) and active selection highlighting.
+- **Column 3 (Fields Inspector)**: Interactive field-level tree showing Field Name, Type badge (`string`, `number`, `boolean`, `map`, `array`, `timestamp`), and formatted value.
+- **Field Editing**: Inline field updates, `+ Add field` modal with type selector, delete field, and subcollection drill-down.
+
+### R3. Cloud Storage Explorer
+Replicate Firebase Storage file manager:
+- Bucket breadcrumb path (`gs://mrpl-storage/inspection_scans/...`).
+- Drag-and-drop / File upload modal, `+ Create folder`, and file table (Name, MIME Type, Size, Last Modified, SHA-256 badge).
+- 1-Click file download and preview drawer.
+
+### R4. Remote Config & Functions Dashboard
+- **Remote Config**: Parameter table with inline editing, data type pills (`String`, `Number`, `Boolean`, `JSON`), `+ Add Parameter` modal, and `Publish changes` draft banner.
+- **Functions Dashboard**: List of event triggers (`onDocumentCreated`, `onStorageUpload`) with live execution telemetry logs.
+
+## Acceptance Criteria
+
+### UI/UX Fidelity & Interactivity
+- [ ] Firestore explorer renders 3 distinct scrollable columns (Collections → Documents → Fields) with breadcrumb navigation.
+- [ ] Users can add, edit, and delete individual document fields with explicit type tagging (`string`, `number`, `boolean`, `array`, `map`).
+- [ ] Storage tab allows creating buckets/folders, uploading files, and downloading with SHA-256 verification.
+- [ ] Remote Config supports adding new parameters and publishing live updates with instant UI feedback.
+- [ ] All UI actions seamlessly synchronize with the underlying FastAPI backend.
+
+### Verification
+- [ ] Complete automated test suite continues to pass with 100% green execution (295/295 tests).
+- [ ] Console loads smoothly without console errors or missing assets.
+
+
