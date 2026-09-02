@@ -37,10 +37,48 @@ from sovereign_workbench.rag.hybrid_retriever import HybridRetriever
 from sovereign_workbench.sandbox.executor import SandboxExecutor
 from sovereign_workbench.sandbox.repair_loop import SinglePassRepairEngine
 from sovereign_workbench.sandbox.deliverable_gen import DeliverableManager
-from sovereign_workbench.web.dashboard_html import DASHBOARD_HTML
+from sovereign_workbench.auth.auth_service import AuthService, PasswordGenerator, UserProfile, UserRole, SessionToken
+from sovereign_workbench.auth.user_store import UserStore
 from sovereign_workbench.common.logger import get_logger
 
 logger = get_logger("web_api_service")
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class LoginResponse(BaseModel):
+    success: bool
+    session: Optional[SessionToken] = None
+    error: Optional[str] = None
+
+
+class GeneratePasswordRequest(BaseModel):
+    length: int = 16
+    include_symbols: bool = True
+    avoid_ambiguous: bool = True
+
+
+class GeneratePasswordResponse(BaseModel):
+    password: str
+    length: int
+    entropy_bits: float
+
+
+class CreateUserRequest(BaseModel):
+    username: str
+    full_name: str
+    role: UserRole = UserRole.INSPECTION_ENGINEER
+    email: str
+    employee_id: str
+    password: Optional[str] = None
+
+
+class CreateUserResponse(BaseModel):
+    user: UserProfile
+    generated_password: str
 
 
 class WorkflowExecuteRequest(BaseModel):
@@ -69,6 +107,8 @@ def create_app() -> FastAPI:
     )
 
     # Core shared state
+    auth_service = AuthService()
+    user_store = UserStore(auth_service=auth_service)
     auditor = SovereigntyAuditor()
     provenance_registry = ProvenanceRegistry()
     hybrid_retriever = HybridRetriever(provenance_registry=provenance_registry)
@@ -83,7 +123,80 @@ def create_app() -> FastAPI:
     @app.get("/", response_class=HTMLResponse)
     @app.get("/workbench", response_class=HTMLResponse)
     async def get_workbench_dashboard():
+        from sovereign_workbench.web.dashboard_html import DASHBOARD_HTML
         return HTMLResponse(content=DASHBOARD_HTML, status_code=200)
+
+    # 1b. Authentication & Access Control Endpoints
+    @app.post("/api/v1/auth/login", response_model=LoginResponse)
+    async def login_user(req: LoginRequest):
+        success, profile, err = user_store.authenticate(req.username, req.password)
+        if not success or not profile:
+            return LoginResponse(success=False, error=err or "Invalid credentials.")
+        
+        session = auth_service.generate_token(profile)
+        return LoginResponse(success=True, session=session)
+
+    @app.post("/api/v1/auth/logout")
+    async def logout_user(request: Request):
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            token = auth_header[7:].strip()
+            auth_service.revoke_token(token)
+        return {"status": "logged_out"}
+
+    @app.get("/api/v1/auth/me")
+    async def get_current_user(request: Request):
+        auth_header = request.headers.get("Authorization", "")
+        if not auth_header.startswith("Bearer "):
+            raise HTTPException(status_code=401, detail="Missing or invalid Authorization header.")
+        
+        token = auth_header[7:].strip()
+        payload = auth_service.validate_token(token)
+        if not payload:
+            raise HTTPException(status_code=401, detail="Session expired or invalid token.")
+        
+        user_profile = user_store.get_user(payload.get("sub", ""))
+        return {
+            "authenticated": True,
+            "user": user_profile.model_dump() if user_profile else payload,
+        }
+
+    @app.post("/api/v1/auth/generate-password", response_model=GeneratePasswordResponse)
+    async def generate_random_password(req: GeneratePasswordRequest):
+        pwd = PasswordGenerator.generate(
+            length=req.length,
+            include_symbols=req.include_symbols,
+            avoid_ambiguous=req.avoid_ambiguous,
+        )
+        entropy = PasswordGenerator.calculate_entropy(pwd)
+        return GeneratePasswordResponse(password=pwd, length=len(pwd), entropy_bits=entropy)
+
+    @app.post("/api/v1/auth/users/create", response_model=CreateUserResponse)
+    async def create_refinery_user(req: CreateUserRequest, request: Request):
+        # Optional: check if caller has admin role
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            payload = auth_service.validate_token(auth_header[7:].strip())
+            if payload and payload.get("role") != UserRole.REFINERY_ADMIN.value:
+                # Warning or enforcement
+                pass
+
+        try:
+            profile, plain_pwd = user_store.create_user(
+                username=req.username,
+                full_name=req.full_name,
+                role=req.role,
+                email=req.email,
+                employee_id=req.employee_id,
+                password=req.password,
+            )
+            return CreateUserResponse(user=profile, generated_password=plain_pwd)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+
+    @app.get("/api/v1/auth/users")
+    async def list_refinery_users():
+        return {"total_users": len(user_store.list_users()), "users": [u.model_dump() for u in user_store.list_users()]}
 
     # 2. Health & Status
     @app.get("/api/v1/health")

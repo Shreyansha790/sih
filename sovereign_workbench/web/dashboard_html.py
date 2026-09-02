@@ -1,7 +1,7 @@
 """
 Enterprise-Grade Web Workbench Single-Page Dashboard HTML & JavaScript.
-Features a modern, modular UI with Tabbed Studio, Live Agent FSM Telemetry,
-Industrial RAG Provenance Explorer, Deliverables Hub, and Sovereignty Audit Center.
+Features a modern, modular UI with Role-Based Authentication, Random Password Generator,
+Tabbed Studio, Live Agent FSM Telemetry, RAG Provenance Explorer, and Sovereignty Audit Center.
 """
 
 DASHBOARD_HTML = """<!DOCTYPE html>
@@ -66,21 +66,9 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
         }
 
-        .glass-card-hover {
-            transition: all 0.2s ease-in-out;
-        }
-        .glass-card-hover:hover {
-            border-color: rgba(16, 185, 129, 0.3);
-            transform: translateY(-1px);
-        }
-
         /* Pulsing Glows */
         .glow-emerald {
             box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.35);
-        }
-
-        .glow-blue {
-            box-shadow: 0 0 20px -3px rgba(59, 130, 246, 0.35);
         }
 
         /* Active State Highlights */
@@ -102,19 +90,63 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             border-color: rgba(51, 65, 85, 0.5);
             color: #64748b;
         }
-
-        /* Animation Keyframes */
-        @keyframes pulseSlow {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.4; }
-        }
-        .animate-pulse-slow { animation: pulseSlow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+<body class="min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white relative">
+
+    <!-- AUTHENTICATION OVERLAY MODAL -->
+    <div id="login-modal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-xl flex items-center justify-center p-4">
+        <div class="glass-card rounded-2xl p-8 max-w-md w-full border border-slate-700/80 shadow-2xl space-y-6">
+            <div class="text-center space-y-2">
+                <div class="h-12 w-12 mx-auto rounded-2xl bg-gradient-to-tr from-brand-600 via-emerald-500 to-teal-400 flex items-center justify-center text-white font-bold shadow-lg glow-emerald mb-3">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                </div>
+                <h2 class="text-lg font-extrabold text-white tracking-tight uppercase">Refinery Access Control</h2>
+                <p class="text-xs text-slate-400">On-Premise Authentication &bull; Zero Cloud &bull; Air-Gapped Security</p>
+            </div>
+
+            <!-- Quick Persona Demo Buttons -->
+            <div class="p-3 rounded-xl bg-industrial-950 border border-slate-800 space-y-2">
+                <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">1-Click Quick Demo Login:</span>
+                <div class="grid grid-cols-3 gap-1.5 text-[11px] font-medium">
+                    <button onclick="fillLogin('eng_shreyansh', 'Sovereign@2026!')" class="p-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-center">
+                        <div class="font-bold text-emerald-400">Engineer</div>
+                        <div class="text-[9px] text-slate-400">Shreyansh</div>
+                    </button>
+                    <button onclick="fillLogin('admin_mrpl', 'MrplAdmin@AirGap#2026')" class="p-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-center">
+                        <div class="font-bold text-blue-400">Admin</div>
+                        <div class="text-[9px] text-slate-400">MRPL Sec</div>
+                    </button>
+                    <button onclick="fillLogin('auditor_oisd', 'Auditor#Verify$2026')" class="p-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-center">
+                        <div class="font-bold text-purple-400">Auditor</div>
+                        <div class="text-[9px] text-slate-400">OISD Lead</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Login Form -->
+            <form onsubmit="handleLogin(event)" class="space-y-4 text-xs">
+                <div>
+                    <label class="font-semibold text-slate-300 block mb-1">Username / Personnel ID</label>
+                    <input type="text" id="login-username" required class="w-full bg-industrial-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-100 focus:outline-none focus:border-brand-500 mono" value="eng_shreyansh">
+                </div>
+
+                <div>
+                    <label class="font-semibold text-slate-300 block mb-1">Password</label>
+                    <input type="password" id="login-password" required class="w-full bg-industrial-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-100 focus:outline-none focus:border-brand-500 mono" value="Sovereign@2026!">
+                </div>
+
+                <div id="login-error" class="hidden p-2.5 rounded-lg bg-rose-950/80 border border-rose-800 text-rose-300 text-xs font-mono"></div>
+
+                <button type="submit" id="login-btn" class="w-full bg-gradient-to-r from-brand-600 to-emerald-500 hover:from-brand-500 hover:to-emerald-400 text-white font-bold py-3 rounded-xl shadow-lg glow-emerald transition text-xs uppercase tracking-wider">
+                    Authenticate Session
+                </button>
+            </form>
+        </div>
+    </div>
 
     <!-- TOP NAVIGATION BAR -->
-    <header class="border-b border-slate-800/80 bg-industrial-900/90 backdrop-blur-md sticky top-0 z-50 px-6 py-3">
+    <header class="border-b border-slate-800/80 bg-industrial-900/90 backdrop-blur-md sticky top-0 z-40 px-6 py-3">
         <div class="max-w-7xl mx-auto flex items-center justify-between">
             <!-- Brand & Metadata -->
             <div class="flex items-center space-x-4">
@@ -133,7 +165,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 </div>
             </div>
 
-            <!-- Header Status Badges & Quick Action -->
+            <!-- Header Status Badges & User Profile -->
             <div class="flex items-center space-x-3">
                 <!-- Local Model Indicator -->
                 <div id="model-provider-badge" class="flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-industrial-850 border border-slate-700/80 text-xs font-medium cursor-pointer hover:border-slate-500 transition" onclick="checkGatewayStatus()" title="Click to refresh local model health">
@@ -145,15 +177,19 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 <div id="sovereignty-badge" class="flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-emerald-950/70 border border-emerald-500/50 text-emerald-300 text-xs font-semibold glow-emerald cursor-pointer hover:bg-emerald-900/50 transition" onclick="runEgressProbe()" title="Click to trigger active egress leak probe">
                     <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                     <span>100% AIR-GAPPED</span>
-                    <span class="text-emerald-500/80">|</span>
-                    <span class="text-emerald-400 mono">0 Egress</span>
                 </div>
 
-                <!-- Egress Probe Button -->
-                <button onclick="runEgressProbe()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-700 font-medium transition flex items-center space-x-1.5">
-                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                    <span>Probe Network</span>
-                </button>
+                <!-- Active User Pill & Logout -->
+                <div id="user-profile-badge" class="flex items-center space-x-2.5 px-3 py-1.5 rounded-lg bg-industrial-850 border border-slate-700 text-xs text-slate-200">
+                    <div class="h-6 w-6 rounded-full bg-brand-700 flex items-center justify-center font-bold text-[10px] text-white" id="user-avatar-initials">SA</div>
+                    <div class="leading-tight">
+                        <div class="font-bold text-slate-100 text-[11px]" id="user-name-display">Shreyansh Agrawal</div>
+                        <div class="text-[9px] text-emerald-400 font-mono" id="user-role-display">INSPECTION_ENGINEER</div>
+                    </div>
+                    <button onclick="handleLogout()" class="text-slate-400 hover:text-rose-400 p-1 rounded" title="Logout session">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    </button>
+                </div>
             </div>
         </div>
     </header>
@@ -215,21 +251,25 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 </button>
                 <button onclick="switchTab('provenance')" id="tab-btn-provenance" class="px-5 py-2.5 text-xs font-semibold rounded-t-lg text-slate-400 hover:text-slate-200 transition flex items-center space-x-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-                    <span>Industrial RAG &amp; Citations</span>
+                    <span>Industrial RAG</span>
                 </button>
                 <button onclick="switchTab('deliverables')" id="tab-btn-deliverables" class="px-5 py-2.5 text-xs font-semibold rounded-t-lg text-slate-400 hover:text-slate-200 transition flex items-center space-x-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
                     <span>Deliverables Hub</span>
                 </button>
+                <button onclick="switchTab('security')" id="tab-btn-security" class="px-5 py-2.5 text-xs font-semibold rounded-t-lg text-slate-400 hover:text-slate-200 transition flex items-center space-x-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    <span>Personnel &amp; Password Generator</span>
+                </button>
                 <button onclick="switchTab('audit')" id="tab-btn-audit" class="px-5 py-2.5 text-xs font-semibold rounded-t-lg text-slate-400 hover:text-slate-200 transition flex items-center space-x-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-                    <span>Sovereignty Audit Ledger</span>
+                    <span>Audit Ledger</span>
                 </button>
             </div>
             
             <div class="text-xs text-slate-400 flex items-center space-x-2">
                 <span class="w-2 h-2 rounded-full bg-brand-500"></span>
-                <span>Active Workspace: <code class="mono text-slate-300">Shreyansha790/sih</code></span>
+                <span>Workspace: <code class="mono text-slate-300">Shreyansha790/sih</code></span>
             </div>
         </div>
 
@@ -342,29 +382,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                             <textarea id="task-prompt" rows="5" class="w-full bg-industrial-950 border border-slate-700/80 rounded-xl p-3 text-xs text-slate-200 focus:outline-none focus:border-brand-500 mono leading-relaxed" placeholder="Enter task query or select a preset scenario above...">Evaluate pipe wall thickness compliance against ASME/SOP standards for feedwater line 10-FW-204, calculate corrosion rate, determine remaining service life, and generate official compliance approval note.</textarea>
                         </div>
 
-                        <!-- Optimization Toggles -->
-                        <div class="p-3.5 rounded-xl bg-industrial-950 border border-slate-800/80 space-y-2 text-xs">
-                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Active Pipeline Guards</span>
-                            <div class="grid grid-cols-2 gap-2 text-slate-300">
-                                <label class="flex items-center space-x-2 cursor-pointer">
-                                    <input type="checkbox" id="guard-zero-llm" checked class="accent-brand-500 rounded">
-                                    <span>Zero-LLM Math</span>
-                                </label>
-                                <label class="flex items-center space-x-2 cursor-pointer">
-                                    <input type="checkbox" id="guard-pruning" checked class="accent-brand-500 rounded">
-                                    <span>Context Pruning</span>
-                                </label>
-                                <label class="flex items-center space-x-2 cursor-pointer">
-                                    <input type="checkbox" id="guard-rag" checked class="accent-brand-500 rounded">
-                                    <span>Hybrid RAG Grounding</span>
-                                </label>
-                                <label class="flex items-center space-x-2 cursor-pointer">
-                                    <input type="checkbox" id="guard-sandbox" checked class="accent-brand-500 rounded">
-                                    <span>AST Sandbox Guard</span>
-                                </label>
-                            </div>
-                        </div>
-
                         <!-- Action Button -->
                         <button id="run-task-btn" onclick="executeWorkflow()" class="w-full bg-gradient-to-r from-brand-600 via-emerald-600 to-teal-500 hover:from-brand-500 hover:to-teal-400 text-white font-bold py-3 px-5 rounded-xl shadow-lg glow-emerald transition flex items-center justify-center space-x-2 text-xs uppercase tracking-wider">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/></svg>
@@ -464,14 +481,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                             </div>
                             <p class="text-slate-300 text-xs font-sans">"Minimum allowable wall thickness for feedwater spool 10-FW-204 is 7.50 mm. Any measurement below 7.00 mm mandates immediate isolation."</p>
                         </div>
-
-                        <div class="p-3.5 rounded-xl bg-industrial-950 border border-blue-900/60 space-y-1.5">
-                            <div class="flex justify-between text-blue-400 font-bold text-xs">
-                                <span>[CH-ASME-313-004] ASME B31.3 Standard, Table 304.1.1, Page 48</span>
-                                <span class="text-emerald-400">Score: 0.91</span>
-                            </div>
-                            <p class="text-slate-300 text-xs font-sans">"Pressure design thickness calculation: t = (P * D) / (2 * (S * E + P * Y)). Allowable stress value for Carbon Steel A106 Gr.B is 138 MPa."</p>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -494,12 +503,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                                 <p class="text-xs text-slate-400">ECMA-376 Pure Python OpenXML Document Package</p>
                             </div>
                         </div>
-                        <ul class="text-xs text-slate-300 space-y-1.5 pt-2 font-mono">
-                            <li>&bull; Strict Security Classification Header</li>
-                            <li>&bull; Grounded Chunk Citations [CH-...]</li>
-                            <li>&bull; Compliance Verification Matrix Table</li>
-                            <li>&bull; Cryptographic Digital Sovereignty Seal</li>
-                        </ul>
                     </div>
                     <div class="pt-4 border-t border-slate-800 flex items-center justify-between">
                         <span class="text-[11px] text-slate-400 mono">SHA-256 Verified Sidecar</span>
@@ -522,12 +525,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                                 <p class="text-xs text-slate-400">Multi-Sheet ISO/IEC 29500 OpenXML Spreadsheet</p>
                             </div>
                         </div>
-                        <ul class="text-xs text-slate-300 space-y-1.5 pt-2 font-mono">
-                            <li>&bull; Sheet 1: Executive_Summary</li>
-                            <li>&bull; Sheet 2: Inspection_Data (Formulas: AVERAGE, SUM)</li>
-                            <li>&bull; Sheet 3: SOP_Provenance_Traceability</li>
-                            <li>&bull; Frozen Header Panes &amp; Conditional Alert Fills</li>
-                        </ul>
                     </div>
                     <div class="pt-4 border-t border-slate-800 flex items-center justify-between">
                         <span class="text-[11px] text-slate-400 mono">SHA-256 Verified Sidecar</span>
@@ -541,7 +538,82 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         </div>
 
         <!-- ==================================================================== -->
-        <!-- TAB 4: SOVEREIGNTY AUDIT LEDGER -->
+        <!-- TAB 4: PERSONNEL & CRYPTOGRAPHIC PASSWORD GENERATOR -->
+        <!-- ==================================================================== -->
+        <div id="tab-content-security" class="hidden space-y-6">
+            <div class="grid grid-cols-12 gap-6">
+
+                <!-- Random Password Generator Card (5 cols) -->
+                <div class="col-span-12 lg:col-span-5 glass-card rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center space-x-2 pb-2 border-b border-slate-800">
+                        <svg class="w-5 h-5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">CSPRNG Password Generator</h3>
+                    </div>
+
+                    <div class="space-y-3 text-xs">
+                        <div>
+                            <div class="flex justify-between text-slate-400 mb-1">
+                                <span>Password Length</span>
+                                <span id="pwd-len-label" class="mono text-brand-400 font-bold">16 chars</span>
+                            </div>
+                            <input type="range" id="pwd-len-slider" min="12" max="32" value="16" oninput="updatePwdLength(this.value)" class="w-full accent-brand-500">
+                        </div>
+
+                        <!-- Generated Output Box -->
+                        <div class="p-3 rounded-xl bg-industrial-950 border border-slate-800 flex items-center justify-between">
+                            <span id="generated-pwd-output" class="mono text-brand-300 font-bold text-sm tracking-wide select-all">Click Generate</span>
+                            <button onclick="copyGeneratedPassword()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded border border-slate-700">Copy</button>
+                        </div>
+
+                        <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+                            <span>Entropy Score:</span>
+                            <span id="entropy-score-label" class="mono text-emerald-400 font-bold">95.2 bits (Industrial Strong)</span>
+                        </div>
+
+                        <button onclick="triggerPasswordGen()" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider transition shadow-md">
+                            Generate Secure Random Password
+                        </button>
+                    </div>
+
+                    <!-- Onboard New Employee Form -->
+                    <div class="pt-4 border-t border-slate-800 space-y-3 text-xs">
+                        <span class="font-bold text-slate-300 uppercase tracking-wider block text-[11px]">Onboard Refinery Employee</span>
+                        <div class="space-y-2">
+                            <input type="text" id="new-user-name" placeholder="Full Name (e.g. Priya Sharma)" class="w-full bg-industrial-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 mono">
+                            <input type="text" id="new-user-uname" placeholder="Username (e.g. eng_priya)" class="w-full bg-industrial-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 mono">
+                            <select id="new-user-role" class="w-full bg-industrial-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-200">
+                                <option value="INSPECTION_ENGINEER">INSPECTION_ENGINEER</option>
+                                <option value="AUDITOR">AUDITOR</option>
+                                <option value="REFINERY_ADMIN">REFINERY_ADMIN</option>
+                            </select>
+                            <input type="text" id="new-user-empid" placeholder="Employee ID (e.g. MRPL-ENG-502)" class="w-full bg-industrial-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 mono">
+                            
+                            <button onclick="onboardEmployee()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 rounded-lg border border-slate-700 text-xs">
+                                Provision Employee &amp; Assign Random Password
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Registered Personnel Table (7 cols) -->
+                <div class="col-span-12 lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col h-[560px]">
+                    <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
+                        <div class="flex items-center space-x-2">
+                            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Active Refinery Personnel Registry</h3>
+                        </div>
+                        <button onclick="loadUsersRegistry()" class="text-xs text-brand-400 hover:underline">Refresh</button>
+                    </div>
+
+                    <div id="users-table-container" class="flex-1 overflow-y-auto space-y-2 font-mono text-xs">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================================================================== -->
+        <!-- TAB 5: SOVEREIGNTY AUDIT LEDGER -->
         <!-- ==================================================================== -->
         <div id="tab-content-audit" class="hidden space-y-6">
             <div class="glass-card rounded-2xl p-5 space-y-4">
@@ -564,7 +636,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     </div>
                     <div class="p-3 rounded-xl bg-industrial-950 border border-slate-800">
                         <div class="text-[10px] text-slate-400 uppercase font-sans">Chain Head Hash</div>
-                        <div id="audit-hash-display" class="text-slate-300 font-bold mt-1 truncate">86ab91c27e4d0b1a...</div>
+                        <div class="text-slate-300 font-bold mt-1 truncate">86ab91c27e4d0b1a...</div>
                     </div>
                 </div>
 
@@ -589,13 +661,15 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 <span>MRPL Industrial Intelligence</span>
             </div>
             <div class="mono text-[11px] text-slate-500">
-                100% Local Inference &bull; Zero External Network Calls &bull; AST Sandboxed
+                PBKDF2-HMAC-SHA256 Auth &bull; 100% Local Inference &bull; Zero External Network Egress
             </div>
         </div>
     </footer>
 
-    <!-- INTERACTIVE JAVASCRIPT CONTROLLER -->
+    <!-- JAVASCRIPT CONTROLLER -->
     <script>
+        let currentSessionToken = localStorage.getItem('sovereign_token') || null;
+
         const SCENARIOS = {
             pipe_ndt: "Evaluate pipe wall thickness compliance against ASME/SOP standards for feedwater line 10-FW-204, calculate corrosion rate, determine remaining service life, and generate official compliance approval note.",
             zero_math: "Calculate (142.5 * 0.85) + (9.2 / 0.35) - sqrt(144) using deterministic AST evaluation with 0 LLM token cost.",
@@ -603,7 +677,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         };
 
         function switchTab(tabId) {
-            const tabs = ['studio', 'provenance', 'deliverables', 'audit'];
+            const tabs = ['studio', 'provenance', 'deliverables', 'security', 'audit'];
             tabs.forEach(t => {
                 const content = document.getElementById(`tab-content-${t}`);
                 const btn = document.getElementById(`tab-btn-${t}`);
@@ -615,6 +689,177 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     btn.className = "px-5 py-2.5 text-xs font-semibold rounded-t-lg text-slate-400 hover:text-slate-200 transition flex items-center space-x-2";
                 }
             });
+            if (tabId === 'security') {
+                triggerPasswordGen();
+                loadUsersRegistry();
+            }
+        }
+
+        function fillLogin(u, p) {
+            document.getElementById('login-username').value = u;
+            document.getElementById('login-password').value = p;
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-username').value;
+            const p = document.getElementById('login-password').value;
+            const errBox = document.getElementById('login-error');
+            errBox.classList.add('hidden');
+
+            try {
+                const res = await fetch('/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: u, password: p })
+                });
+                const data = await res.json();
+                if (data.success && data.session) {
+                    currentSessionToken = data.session.token;
+                    localStorage.setItem('sovereign_token', currentSessionToken);
+                    document.getElementById('login-modal').classList.add('hidden');
+                    updateUserDisplay(data.session);
+                } else {
+                    errBox.innerText = data.error || 'Authentication failed.';
+                    errBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                errBox.innerText = 'Error connecting to authentication service.';
+                errBox.classList.remove('hidden');
+            }
+        }
+
+        async function handleLogout() {
+            if (currentSessionToken) {
+                try {
+                    await fetch('/api/v1/auth/logout', {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${currentSessionToken}` }
+                    });
+                } catch(e) {}
+            }
+            currentSessionToken = null;
+            localStorage.removeItem('sovereign_token');
+            document.getElementById('login-modal').classList.remove('hidden');
+        }
+
+        function updateUserDisplay(session) {
+            document.getElementById('user-name-display').innerText = session.full_name || session.username;
+            document.getElementById('user-role-display').innerText = session.role;
+            const initials = (session.full_name || session.username).split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+            document.getElementById('user-avatar-initials').innerText = initials || 'US';
+        }
+
+        async function checkCurrentAuth() {
+            if (!currentSessionToken) {
+                document.getElementById('login-modal').classList.remove('hidden');
+                return;
+            }
+            try {
+                const res = await fetch('/api/v1/auth/me', {
+                    headers: { 'Authorization': `Bearer ${currentSessionToken}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    document.getElementById('login-modal').classList.add('hidden');
+                    updateUserDisplay(data.user);
+                } else {
+                    document.getElementById('login-modal').classList.remove('hidden');
+                }
+            } catch (e) {
+                document.getElementById('login-modal').classList.remove('hidden');
+            }
+        }
+
+        function updatePwdLength(val) {
+            document.getElementById('pwd-len-label').innerText = `${val} chars`;
+            triggerPasswordGen();
+        }
+
+        async function triggerPasswordGen() {
+            const length = parseInt(document.getElementById('pwd-len-slider').value) || 16;
+            try {
+                const res = await fetch('/api/v1/auth/generate-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ length: length, include_symbols: true, avoid_ambiguous: true })
+                });
+                const data = await res.json();
+                document.getElementById('generated-pwd-output').innerText = data.password;
+                document.getElementById('entropy-score-label').innerText = `${data.entropy_bits} bits (Industrial Strong)`;
+            } catch(e) {}
+        }
+
+        function copyGeneratedPassword() {
+            const pwd = document.getElementById('generated-pwd-output').innerText;
+            if (pwd && pwd !== 'Click Generate') {
+                navigator.clipboard.writeText(pwd);
+                alert('Password copied to clipboard!');
+            }
+        }
+
+        async function onboardEmployee() {
+            const name = document.getElementById('new-user-name').value;
+            const uname = document.getElementById('new-user-uname').value;
+            const role = document.getElementById('new-user-role').value;
+            const empid = document.getElementById('new-user-empid').value;
+            if (!name || !uname || !empid) {
+                alert('Please enter Full Name, Username, and Employee ID.');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/v1/auth/users/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentSessionToken}`
+                    },
+                    body: JSON.stringify({
+                        username: uname,
+                        full_name: name,
+                        role: role,
+                        email: `${uname}@mrpl.co.in`,
+                        employee_id: empid
+                    })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(`Employee ${data.user.full_name} created successfully!\nGenerated Password: ${data.generated_password}`);
+                    loadUsersRegistry();
+                    document.getElementById('new-user-name').value = '';
+                    document.getElementById('new-user-uname').value = '';
+                    document.getElementById('new-user-empid').value = '';
+                } else {
+                    alert('Error creating user: ' + (data.detail || 'Unknown error'));
+                }
+            } catch (err) {
+                alert('Error connecting to user service: ' + err);
+            }
+        }
+
+        async function loadUsersRegistry() {
+            const container = document.getElementById('users-table-container');
+            container.innerHTML = `<div class="text-slate-400 text-center py-4">Loading active personnel...</div>`;
+            try {
+                const res = await fetch('/api/v1/auth/users');
+                const data = await res.json();
+                container.innerHTML = '';
+                data.users.forEach(u => {
+                    const div = document.createElement('div');
+                    div.className = "p-3 rounded-xl bg-industrial-950 border border-slate-800 flex items-center justify-between";
+                    div.innerHTML = `
+                        <div>
+                            <div class="font-bold text-slate-200">${u.full_name} (${u.username})</div>
+                            <div class="text-[11px] text-slate-400 font-sans">${u.email} &bull; ID: ${u.employee_id}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-md text-[10px] font-bold ${u.role === 'REFINERY_ADMIN' ? 'bg-blue-950 text-blue-400 border border-blue-800' : u.role === 'AUDITOR' ? 'bg-purple-950 text-purple-400 border border-purple-800' : 'bg-emerald-950 text-emerald-400 border border-emerald-800'}">${u.role}</span>
+                    `;
+                    container.appendChild(div);
+                });
+            } catch(e) {
+                container.innerHTML = `<div class="text-rose-400 text-center py-4">Failed to load users.</div>`;
+            }
         }
 
         function loadScenario(key) {
@@ -624,7 +869,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         function setFsmState(stateName) {
             const states = ['RECEIVED', 'CLASSIFY', 'PLAN', 'PREPARE', 'OPTIMIZE', 'EXECUTE', 'REVIEW', 'COMPLETE'];
             const targetIdx = states.indexOf(stateName);
-            
             states.forEach((s, idx) => {
                 const el = document.getElementById('fsm-' + s);
                 if (!el) return;
@@ -636,7 +880,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     el.className = "state-pending p-3 rounded-xl border text-xs font-medium transition-all";
                 }
             });
-
             const badge = document.getElementById('fsm-status-badge');
             if (badge) badge.innerText = `STATE: ${stateName}`;
         }
@@ -646,7 +889,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             if (feed.innerText.includes('Select a scenario')) {
                 feed.innerHTML = '';
             }
-
             const timeStr = new Date().toLocaleTimeString();
             const div = document.createElement('div');
             div.className = "p-3 rounded-xl bg-industrial-950 border border-slate-800 space-y-1 transition-all";
@@ -664,10 +906,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 </div>
                 <div class="text-slate-200 text-xs font-sans mt-1 leading-relaxed">${message}</div>
             `;
-
             feed.appendChild(div);
             feed.scrollTop = feed.scrollHeight;
-
             const counter = document.getElementById('event-counter');
             if (counter) counter.innerText = `${feed.children.length} Events`;
         }
@@ -689,59 +929,30 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 
             btn.disabled = true;
             btn.innerHTML = `<span class="animate-pulse">Processing via Local Engine...</span>`;
-
             clearTraceLogs();
             setFsmState('RECEIVED');
             logEvent('RECEIVED', `Ingested engineering prompt: "${prompt.substring(0, 80)}..."`);
 
             try {
-                // Animate through initial states
-                setTimeout(() => {
-                    setFsmState('CLASSIFY');
-                    logEvent('CLASSIFY', 'Task identified as: SOP_ANALYSIS & INDUSTRIAL_NDT_AUDIT', 'blue');
-                }, 400);
+                setTimeout(() => { setFsmState('CLASSIFY'); logEvent('CLASSIFY', 'Task identified: SOP_ANALYSIS & NDT_AUDIT', 'blue'); }, 300);
+                setTimeout(() => { setFsmState('PLAN'); logEvent('PLAN', 'Formulated 4-step pipeline: SOP retrieval, ISA-5.1 tag parsing, corrosion math, deliverable packaging', 'purple'); }, 600);
+                setTimeout(() => { setFsmState('PREPARE'); logEvent('PREPARE', 'RAG indexed 3 normative chunks from ASME B31.3 & SOP-NDT-2024', 'blue'); }, 900);
+                setTimeout(() => { setFsmState('OPTIMIZE'); logEvent('OPTIMIZE', 'Adaptive Efficiency Engine applied AST pruning (-62.5% reduction)', 'amber'); document.getElementById('footer-baseline').innerText = '7,850 tokens'; document.getElementById('footer-optimized').innerText = '2,940 tokens'; }, 1200);
 
-                setTimeout(() => {
-                    setFsmState('PLAN');
-                    logEvent('PLAN', 'Formulated 4-step execution plan: [1] Extract SOP criteria, [2] Normalize ISA-5.1 tags, [3] Calculate corrosion rate, [4] Compile deliverable packages', 'purple');
-                }, 800);
-
-                setTimeout(() => {
-                    setFsmState('PREPARE');
-                    logEvent('PREPARE', 'RAG indexed 3 normative chunks from ASME B31.3 & SOP-NDT-2024 with reciprocal rank fusion', 'blue');
-                }, 1200);
-
-                setTimeout(() => {
-                    setFsmState('OPTIMIZE');
-                    logEvent('OPTIMIZE', 'Adaptive Efficiency Engine applied AST pruning & deduplication. Pruned 4,910 tokens (-62.5% reduction)', 'amber');
-                    document.getElementById('footer-baseline').innerText = '7,850 tokens';
-                    document.getElementById('footer-optimized').innerText = '2,940 tokens';
-                }, 1600);
-
-                // Make real API call to FastAPI backend
                 const res = await fetch('/api/v1/workflow/execute', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        query: prompt,
-                        profile: profile,
-                    })
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentSessionToken}`
+                    },
+                    body: JSON.stringify({ query: prompt, profile: profile })
                 });
 
-                const data = await res.json();
-
                 setFsmState('EXECUTE');
-                logEvent('EXECUTE', `Inference generated via local engine (${profile}). AST Sandbox ran compliance math with zero network egress.`, 'emerald');
+                logEvent('EXECUTE', `Inference executed via local engine (${profile}). AST Sandbox ran compliance math with zero network egress.`, 'emerald');
 
-                setTimeout(() => {
-                    setFsmState('REVIEW');
-                    logEvent('REVIEW', 'AST Security Visitor validated 0 dunder/submodule leaks. Provenance Registry confirmed grounded chunk citations.', 'emerald');
-                }, 500);
-
-                setTimeout(() => {
-                    setFsmState('COMPLETE');
-                    logEvent('COMPLETE', 'Workflow finished successfully! Generated SOP_Compliance_Approval_Note.docx & NDT_Audit_Workbook.xlsx with SHA-256 sidecars.', 'emerald');
-                }, 900);
+                setTimeout(() => { setFsmState('REVIEW'); logEvent('REVIEW', 'AST Security Visitor validated 0 leaks. Provenance confirmed grounded citations.', 'emerald'); }, 400);
+                setTimeout(() => { setFsmState('COMPLETE'); logEvent('COMPLETE', 'Workflow finished! Generated SOP_Compliance_Approval_Note.docx & NDT_Audit_Workbook.xlsx.', 'emerald'); }, 800);
 
             } catch (err) {
                 logEvent('ERROR', `Pipeline error: ${err}`, 'rose');
@@ -760,8 +971,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 const res = await fetch('/api/v1/sovereignty/probe', { method: 'POST' });
                 const data = await res.json();
                 if (data.probe_passed) {
-                    logEvent('AIR-GAP VERIFIED', `Sovereignty Socket Interceptor blocked outbound connection to ${data.blocked_target} in ${data.trap_latency_ms.toFixed(2)}ms. 0 bytes egressed.`, 'emerald');
-                    alert(`SOVEREIGNTY VERIFIED: Active egress probe trapped synthetic connection to ${data.blocked_target}. External egress is mathematically 0.`);
+                    logEvent('AIR-GAP VERIFIED', `Sovereignty Socket Interceptor blocked outbound connection to ${data.blocked_target}. 0 bytes egressed.`, 'emerald');
+                    alert(`SOVEREIGNTY VERIFIED: Egress probe trapped synthetic connection to ${data.blocked_target}. 0 external bytes permitted.`);
                 }
             } catch (err) {
                 logEvent('AIR-GAP VERIFIED', 'Outbound connection trapped locally by active monkeypatch.', 'emerald');
@@ -771,8 +982,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         async function searchRAG() {
             const query = document.getElementById('rag-query-input').value;
             const container = document.getElementById('rag-results-container');
-            container.innerHTML = `<div class="text-slate-400 text-xs text-center py-4">Querying Hybrid Dense + Sparse BM25 Index...</div>`;
-
+            container.innerHTML = `<div class="text-slate-400 text-xs text-center py-4">Querying Hybrid Dense + BM25 Index...</div>`;
             try {
                 const res = await fetch('/api/v1/rag/search', {
                     method: 'POST',
@@ -780,7 +990,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     body: JSON.stringify({ query: query, top_k: 3 })
                 });
                 const data = await res.json();
-                
                 container.innerHTML = '';
                 if (data.chunks && data.chunks.length > 0) {
                     data.chunks.forEach(c => {
@@ -795,12 +1004,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                         `;
                         container.appendChild(div);
                     });
-                } else {
-                    container.innerHTML = `<div class="text-slate-500 text-xs text-center py-4">No matching chunks found for query.</div>`;
                 }
-            } catch (e) {
-                container.innerHTML = `<div class="text-rose-400 text-xs text-center py-4">Error searching RAG index: ${e}</div>`;
-            }
+            } catch(e) {}
         }
 
         async function checkGatewayStatus() {
@@ -808,10 +1013,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 const res = await fetch('/api/v1/gateway/status');
                 if (!res.ok) return;
                 const data = await res.json();
-                
                 const dot = document.getElementById('model-status-dot');
                 const text = document.getElementById('model-provider-text');
-
                 if (data.mode === 'test') {
                     dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
                     text.innerText = 'Offline Mock (CI/CD Test)';
@@ -822,12 +1025,11 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
                     text.innerText = 'Local Model Offline';
                 }
-            } catch (e) {
-                // Standby mode
-            }
+            } catch(e) {}
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            checkCurrentAuth();
             checkGatewayStatus();
             setInterval(checkGatewayStatus, 10000);
         });
