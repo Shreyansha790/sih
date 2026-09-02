@@ -40,5 +40,20 @@ __all__ = [
     "SyntheticScanGenerator",
     "SyntheticPIDGenerator",
     "PIDDrawingParser",
+    "EnterpriseKnowledgeStore",
+    "get_enterprise_knowledge_store",
+    "Department",
+    "SecurityClearance",
+    "DocumentRecord",
+    "parse_raw_document",
 ]
+
+from sovereign_workbench.rag.document_store import (
+    EnterpriseKnowledgeStore,
+    get_enterprise_knowledge_store,
+    Department,
+    SecurityClearance,
+    DocumentRecord,
+)
+from sovereign_workbench.rag.multi_parser import parse_raw_document
 

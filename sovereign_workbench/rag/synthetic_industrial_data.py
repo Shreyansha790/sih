@@ -396,3 +396,35 @@ BENCHMARK_GOLDEN_QUERIES: List[Dict[str, Any]] = [
         "category": "ASME_DESIGN",
     },
 ]
+
+
+def create_synthetic_industrial_corpus():
+    """
+    Generates structured DocumentChunks for the pre-seeded industrial corpus.
+    """
+    from sovereign_workbench.rag.chunking import HierarchicalChunker
+    chunker = HierarchicalChunker(chunk_size=300, chunk_overlap=40)
+    
+    chunks = []
+    # 1. Standards suite
+    chunks.extend(chunker.chunk_document(
+        text=STANDARDS_KNOWLEDGE_SUITE["text"],
+        doc_id=STANDARDS_KNOWLEDGE_SUITE["doc_id"],
+        doc_name=STANDARDS_KNOWLEDGE_SUITE["doc_name"],
+    ))
+
+    # 2. NDT Scan report
+    chunks.extend(chunker.chunk_document(
+        text=NDT_INSPECTION_SCAN_SUITE["text"],
+        doc_id=NDT_INSPECTION_SCAN_SUITE["doc_id"],
+        doc_name=NDT_INSPECTION_SCAN_SUITE["doc_name"],
+    ))
+
+    # 3. P&ID Unit spec
+    chunks.extend(chunker.chunk_document(
+        text=PID_REFINERY_UNIT_SUITE["text"],
+        doc_id=PID_REFINERY_UNIT_SUITE["doc_id"],
+        doc_name=PID_REFINERY_UNIT_SUITE["doc_name"],
+    ))
+
+    return chunks

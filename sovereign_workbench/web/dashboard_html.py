@@ -509,39 +509,104 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             </div>
 
             <!-- ================================================================ -->
-            <!-- VIEW 2: INDUSTRIAL RAG CORPUS -->
+            <!-- VIEW 2: INDUSTRIAL RAG CORPUS & ENTERPRISE KNOWLEDGE BASE -->
             <!-- ================================================================ -->
             <div id="view-rag" class="hidden space-y-5">
-                <div class="surface-panel rounded-xl p-5 border border-zinc-800 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <h3 class="text-xs font-semibold text-zinc-200">Industrial Knowledge Base &amp; P&amp;ID Standards</h3>
-                            <p class="text-xs text-zinc-500">Hybrid Dense + BM25 RRF Retrieval with ISA-5.1 Tag Normalization</p>
+                <div class="grid grid-cols-12 gap-6 items-start">
+                    
+                    <!-- LEFT COLUMN: INGEST & UPLOAD (5 cols) -->
+                    <div class="col-span-12 lg:col-span-5 space-y-4">
+                        <div class="surface-panel rounded-xl p-4 border border-zinc-800 space-y-3">
+                            <div class="flex items-center justify-between pb-2 border-b border-zinc-800">
+                                <div>
+                                    <h3 class="text-xs font-semibold text-zinc-200">Ingest Enterprise Document</h3>
+                                    <p class="text-[11px] text-zinc-500">Zero Cloud &bull; 100% On-Premise Parsing &amp; Indexing</p>
+                                </div>
+                                <span class="text-[10px] px-2 py-0.5 rounded bg-brand-500/10 text-brand-500 border border-brand-500/30 mono">RAG Engine</span>
+                            </div>
+
+                            <div class="space-y-2.5 text-xs">
+                                <div>
+                                    <label class="text-[10px] text-zinc-400 uppercase font-medium block mb-1">Document Title</label>
+                                    <input type="text" id="rag-doc-title" placeholder="e.g. Hydrocracker Unit Operating Protocol" class="w-full surface-input rounded-lg p-2 text-xs">
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="text-[10px] text-zinc-400 uppercase font-medium block mb-1">File Name (.txt, .docx, .xlsx, .csv)</label>
+                                        <input type="text" id="rag-doc-filename" placeholder="e.g. hcu_protocol.txt" class="w-full surface-input rounded-lg p-2 text-xs mono">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] text-zinc-400 uppercase font-medium block mb-1">Department</label>
+                                        <select id="rag-doc-dept" class="w-full surface-input rounded-lg p-2 text-xs">
+                                            <option value="ENGINEERING_MAINTENANCE" selected>ENGINEERING_MAINTENANCE</option>
+                                            <option value="PROCESS_OPERATIONS">PROCESS_OPERATIONS</option>
+                                            <option value="SAFETY_OISD">SAFETY_OISD</option>
+                                            <option value="ADMIN_HR">ADMIN_HR</option>
+                                            <option value="GENERAL">GENERAL</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="text-[10px] text-zinc-400 uppercase font-medium block mb-1">Security Clearance</label>
+                                    <select id="rag-doc-clearance" class="w-full surface-input rounded-lg p-2 text-xs">
+                                        <option value="UNRESTRICTED" selected>UNRESTRICTED (Public to all personnel)</option>
+                                        <option value="CONFIDENTIAL">CONFIDENTIAL (Department-restricted)</option>
+                                        <option value="RESTRICTED_ADMIN">RESTRICTED_ADMIN (Admin-only)</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="text-[10px] text-zinc-400 uppercase font-medium block mb-1">Document Content / Text Specification</label>
+                                    <textarea id="rag-doc-content" rows="6" placeholder="Paste or type document text, SOP clauses, or equipment specifications..." class="w-full surface-input rounded-lg p-2.5 text-xs mono leading-relaxed"></textarea>
+                                </div>
+
+                                <button onclick="uploadDocumentDirect()" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-medium py-2.5 rounded-lg text-xs transition flex items-center justify-center space-x-2">
+                                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l4-4m0 0l4 4m-4-4v12"/></svg>
+                                    <span>Ingest &amp; Index Document</span>
+                                </button>
+                            </div>
                         </div>
-                        <span class="text-[10px] px-2.5 py-1 rounded bg-zinc-950 border border-zinc-800 text-zinc-400 mono">4 Documents Indexed</span>
                     </div>
 
-                    <div class="flex space-x-2">
-                        <input type="text" id="rag-search-input" value="feedwater line wall thickness ASME B31.3" class="flex-1 surface-input rounded-lg px-3.5 py-2 text-xs mono">
-                        <button onclick="searchRAGDirect()" class="bg-brand-500 hover:bg-brand-600 text-white font-medium px-4 py-2 rounded-lg text-xs transition">Search Hybrid Index</button>
+                    <!-- RIGHT COLUMN: REPOSITORY INVENTORY & HYBRID SEARCH (7 cols) -->
+                    <div class="col-span-12 lg:col-span-7 space-y-4">
+                        
+                        <!-- Hybrid Search Bar -->
+                        <div class="surface-panel rounded-xl p-4 border border-zinc-800 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-zinc-200">Hybrid Search Tester (Dense + BM25 RRF)</span>
+                                <span id="rag-total-docs-badge" class="text-[10px] text-zinc-400 mono">3 Documents</span>
+                            </div>
+                            <div class="flex space-x-2">
+                                <input type="text" id="rag-search-input" value="feedwater line wall thickness ASME B31.3" class="flex-1 surface-input rounded-lg px-3.5 py-2 text-xs mono">
+                                <button onclick="searchRAGDirect()" class="bg-zinc-800 hover:bg-zinc-750 text-zinc-200 font-medium px-4 py-2 rounded-lg text-xs transition">Search</button>
+                            </div>
+                            <!-- Search Results Box -->
+                            <div id="rag-direct-results" class="space-y-2 pt-1">
+                                <!-- Results populate dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Knowledge Inventory Table -->
+                        <div class="surface-panel rounded-xl p-4 border border-zinc-800 flex flex-col h-[340px]">
+                            <div class="flex items-center justify-between pb-2 mb-2 border-b border-zinc-800">
+                                <span class="text-xs font-semibold text-zinc-200">Company Document Inventory</span>
+                                <div class="flex items-center space-x-1.5 text-[10px]">
+                                    <button onclick="filterKnowledgeDocs('ALL')" class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">All</button>
+                                    <button onclick="filterKnowledgeDocs('ENGINEERING_MAINTENANCE')" class="px-2 py-0.5 rounded hover:bg-zinc-800 text-zinc-400">Engineering</button>
+                                    <button onclick="filterKnowledgeDocs('PROCESS_OPERATIONS')" class="px-2 py-0.5 rounded hover:bg-zinc-800 text-zinc-400">Operations</button>
+                                    <button onclick="filterKnowledgeDocs('SAFETY_OISD')" class="px-2 py-0.5 rounded hover:bg-zinc-800 text-zinc-400">Safety</button>
+                                </div>
+                            </div>
+                            <div id="rag-documents-table" class="flex-1 overflow-y-auto space-y-2 text-xs font-mono">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
                     </div>
 
-                    <div id="rag-direct-results" class="space-y-2 pt-2">
-                        <div class="p-3 rounded-lg bg-zinc-950 border border-zinc-800 space-y-1 text-xs">
-                            <div class="flex justify-between text-brand-500 font-semibold mono">
-                                <span>[CH-SOP-NDT-001] SOP-NDT-2024 &bull; Ultrasonic Testing Procedure</span>
-                                <span class="text-brand-emerald">Score: 0.962</span>
-                            </div>
-                            <p class="text-zinc-300 font-sans">"Minimum allowable wall thickness for feedwater spool 10-FW-204 is 7.50 mm. Any measurement below 7.00 mm mandates immediate isolation."</p>
-                        </div>
-                        <div class="p-3 rounded-lg bg-zinc-950 border border-zinc-800 space-y-1 text-xs">
-                            <div class="flex justify-between text-brand-500 font-semibold mono">
-                                <span>[CH-ASME-B31.3-01] ASME B31.3 Process Piping Standard</span>
-                                <span class="text-brand-emerald">Score: 0.945</span>
-                            </div>
-                            <p class="text-zinc-300 font-sans">"Pressure design thickness for straight pipe under internal pressure must calculate t = (PD) / (2(SE + PY))."</p>
-                        </div>
-                    </div>
                 </div>
             </div>
 
@@ -1181,19 +1246,141 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             }
         }
 
+        let cachedKnowledgeDocs = [];
+
+        async function loadKnowledgeDocs(deptFilter = 'ALL') {
+            const table = document.getElementById('rag-documents-table');
+            if (!table) return;
+            table.innerHTML = `<div class="text-zinc-500 text-center py-4">Loading repository...</div>`;
+            try {
+                const res = await fetch('/api/v1/rag/documents');
+                const data = await res.json();
+                cachedKnowledgeDocs = data.documents || [];
+                renderKnowledgeDocsList(deptFilter);
+                document.getElementById('rag-total-docs-badge').innerText = `${cachedKnowledgeDocs.length} Documents`;
+            } catch(e) {
+                table.innerHTML = `<div class="text-rose-400 text-center py-4">Error loading knowledge docs.</div>`;
+            }
+        }
+
+        function filterKnowledgeDocs(dept) {
+            renderKnowledgeDocsList(dept);
+        }
+
+        function renderKnowledgeDocsList(dept) {
+            const table = document.getElementById('rag-documents-table');
+            if (!table) return;
+            table.innerHTML = '';
+            
+            let filtered = cachedKnowledgeDocs;
+            if (dept && dept !== 'ALL') {
+                filtered = cachedKnowledgeDocs.filter(d => d.department === dept);
+            }
+
+            if (!filtered || filtered.length === 0) {
+                table.innerHTML = `<div class="text-zinc-500 text-center py-4 font-sans">No documents in this department.</div>`;
+                return;
+            }
+
+            filtered.forEach(doc => {
+                const div = document.createElement('div');
+                div.className = "p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-between";
+                const sizeKb = (doc.file_size_bytes / 1024).toFixed(1);
+                div.innerHTML = `
+                    <div class="space-y-0.5">
+                        <div class="flex items-center space-x-2">
+                            <span class="font-semibold text-zinc-100 font-sans text-xs">${doc.title}</span>
+                            <span class="text-[9px] px-1.5 py-0.2 rounded bg-zinc-850 text-zinc-400 border border-zinc-750">${doc.department}</span>
+                        </div>
+                        <div class="text-[10px] text-zinc-500 flex items-center space-x-2">
+                            <span>File: <code class="text-zinc-300">${doc.filename}</code></span>
+                            <span>&bull;</span>
+                            <span>${doc.chunk_count} Chunks</span>
+                            <span>&bull;</span>
+                            <span>${sizeKb} KB</span>
+                        </div>
+                    </div>
+                    <button onclick="deleteKnowledgeDoc('${doc.doc_id}')" class="text-zinc-500 hover:text-rose-400 p-1 transition" title="Delete document">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                `;
+                table.appendChild(div);
+            });
+        }
+
+        async function uploadDocumentDirect() {
+            const title = document.getElementById('rag-doc-title').value;
+            const fname = document.getElementById('rag-doc-filename').value;
+            const dept = document.getElementById('rag-doc-dept').value;
+            const clearance = document.getElementById('rag-doc-clearance').value;
+            const content = document.getElementById('rag-doc-content').value;
+
+            if (!fname || !content) {
+                showToast('Please provide Filename and Content.', 'rose');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/v1/rag/documents/upload', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentSessionToken}`
+                    },
+                    body: JSON.stringify({
+                        filename: fname,
+                        title: title || fname,
+                        content_text: content,
+                        department: dept,
+                        clearance: clearance
+                    })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast(`Ingested '${data.title}' (${data.chunk_count} chunks)`, 'emerald');
+                    loadKnowledgeDocs();
+                    document.getElementById('rag-doc-title').value = '';
+                    document.getElementById('rag-doc-filename').value = '';
+                    document.getElementById('rag-doc-content').value = '';
+                } else {
+                    showToast(data.detail || 'Upload failed', 'rose');
+                }
+            } catch(e) {
+                showToast('Error connecting to knowledge service', 'rose');
+            }
+        }
+
+        async function deleteKnowledgeDoc(docId) {
+            if (!confirm(`Remove document '${docId}' from Knowledge Base?`)) return;
+            try {
+                const res = await fetch(`/api/v1/rag/documents/${docId}`, { method: 'DELETE' });
+                if (res.ok) {
+                    showToast(`Removed ${docId}`, 'emerald');
+                    loadKnowledgeDocs();
+                } else {
+                    showToast('Failed to delete document', 'rose');
+                }
+            } catch(e) {
+                showToast('Network error', 'rose');
+            }
+        }
+
         async function searchRAGDirect() {
             const q = document.getElementById('rag-search-input').value;
             const container = document.getElementById('rag-direct-results');
-            container.innerHTML = `<div class="text-zinc-500 text-xs text-center py-4">Querying Hybrid Dense + BM25 index...</div>`;
+            container.innerHTML = `<div class="text-zinc-500 text-xs text-center py-4 font-sans">Querying Hybrid Dense + BM25 index...</div>`;
             try {
-                const res = await fetch('/api/v1/rag/search', {
+                const res = await fetch('/api/v1/rag/search-rbac', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentSessionToken}`
+                    },
                     body: JSON.stringify({ query: q, top_k: 2 })
                 });
                 const data = await res.json();
                 container.innerHTML = '';
-                if (data.chunks) {
+                if (data.chunks && data.chunks.length > 0) {
                     data.chunks.forEach(c => {
                         const div = document.createElement('div');
                         div.className = "p-3 rounded-lg bg-zinc-950 border border-zinc-800 space-y-1 text-xs";
@@ -1206,6 +1393,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                         `;
                         container.appendChild(div);
                     });
+                } else {
+                    container.innerHTML = `<div class="text-zinc-500 text-center py-3 font-sans text-xs">No matching grounded chunks found for your security clearance.</div>`;
                 }
             } catch(e) {}
         }
@@ -1233,6 +1422,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         window.addEventListener('DOMContentLoaded', () => {
             checkAuthStatus();
             checkGatewayHealth();
+            loadKnowledgeDocs();
             setInterval(checkGatewayHealth, 10000);
         });
     </script>

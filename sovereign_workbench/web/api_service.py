@@ -39,7 +39,9 @@ from sovereign_workbench.sandbox.repair_loop import SinglePassRepairEngine
 from sovereign_workbench.sandbox.deliverable_gen import DeliverableManager
 from sovereign_workbench.auth.auth_service import AuthService, PasswordGenerator, UserProfile, UserRole, SessionToken
 from sovereign_workbench.auth.user_store import UserStore
+from sovereign_workbench.rag.document_store import get_enterprise_knowledge_store, Department, SecurityClearance
 from sovereign_workbench.common.logger import get_logger
+import base64
 
 logger = get_logger("web_api_service")
 
@@ -97,6 +99,28 @@ class WorkflowExecuteRequest(BaseModel):
     profile: Optional[ModelProfile] = ModelProfile.OFFLINE_MOCK
     attached_documents: Optional[List[Dict[str, Any]]] = None
     attached_scans: Optional[List[Dict[str, Any]]] = None
+
+
+class UploadDocumentRequest(BaseModel):
+    filename: str
+    content_b64: Optional[str] = None
+    content_text: Optional[str] = None
+    title: Optional[str] = None
+    department: Optional[str] = "ENGINEERING_MAINTENANCE"
+    clearance: Optional[str] = "UNRESTRICTED"
+    tags: Optional[List[str]] = None
+
+
+class UploadDocumentResponse(BaseModel):
+    doc_id: str
+    filename: str
+    title: str
+    department: str
+    clearance: str
+    file_size_bytes: int
+    chunk_count: int
+    sha256_hash: str
+
 
 
 def create_app() -> FastAPI:
@@ -326,7 +350,62 @@ def create_app() -> FastAPI:
 
         return StreamingResponse(event_generator(), media_type="text/event-stream")
 
-    # 5. RAG Endpoints
+    # 5. Enterprise Knowledge Base & RAG Endpoints
+    doc_store = get_enterprise_knowledge_store()
+
+    @app.post("/api/v1/rag/documents/upload", response_model=UploadDocumentResponse)
+    async def upload_knowledge_document(req: UploadDocumentRequest, request: Request):
+        try:
+            # Parse raw content bytes
+            if req.content_b64:
+                content_bytes = base64.b64decode(req.content_b64)
+            elif req.content_text:
+                content_bytes = req.content_text.encode("utf-8")
+            else:
+                raise HTTPException(status_code=400, detail="Missing document content (content_b64 or content_text required).")
+
+            dept = Department(req.department) if req.department in [d.value for d in Department] else Department.ENGINEERING_MAINTENANCE
+            clearance = SecurityClearance(req.clearance) if req.clearance in [c.value for c in SecurityClearance] else SecurityClearance.UNRESTRICTED
+
+            record = doc_store.ingest_document(
+                filename=req.filename,
+                content_bytes=content_bytes,
+                title=req.title or req.filename,
+                department=dept,
+                clearance=clearance,
+                tags=req.tags,
+            )
+
+            return UploadDocumentResponse(
+                doc_id=record.doc_id,
+                filename=record.filename,
+                title=record.title,
+                department=record.department.value,
+                clearance=record.clearance.value,
+                file_size_bytes=record.file_size_bytes,
+                chunk_count=record.chunk_count,
+                sha256_hash=record.sha256_hash,
+            )
+        except Exception as e:
+            logger.error(f"Error ingesting document: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.get("/api/v1/rag/documents")
+    async def list_knowledge_documents(department: Optional[str] = None):
+        dept_enum = Department(department) if department and department in [d.value for d in Department] else None
+        docs = doc_store.list_documents(department=dept_enum)
+        return {
+            "total_documents": len(docs),
+            "documents": [d.model_dump() for d in docs],
+        }
+
+    @app.delete("/api/v1/rag/documents/{doc_id}")
+    async def delete_knowledge_document(doc_id: str):
+        success = doc_store.delete_document(doc_id)
+        if not success:
+            raise HTTPException(status_code=404, detail=f"Document {doc_id} not found.")
+        return {"status": "deleted", "doc_id": doc_id}
+
     @app.post("/api/v1/rag/ingest", response_model=IngestDocumentResponse)
     async def ingest_document(req: IngestDocumentRequest):
         if not os.path.exists(req.filepath):
@@ -353,7 +432,15 @@ def create_app() -> FastAPI:
         )
 
     @app.post("/api/v1/rag/search", response_model=SearchResponse)
-    async def search_rag(query_req: SearchQuery):
+    async def search_rag(query_req: SearchQuery, request: Request):
+        # Extract user role from bearer token if present
+        user_role = "INSPECTION_ENGINEER"
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            payload = auth_service.validate_token(auth_header[7:].strip())
+            if payload and "role" in payload:
+                user_role = payload["role"]
+
         return hybrid_retriever.search(
             query=query_req.query,
             top_k=query_req.top_k,
@@ -361,6 +448,27 @@ def create_app() -> FastAPI:
             min_relevance_threshold=query_req.min_relevance_threshold,
             filter_doc_ids=query_req.filter_doc_ids,
         )
+
+    @app.post("/api/v1/rag/search-rbac")
+    async def search_rag_rbac(query_req: SearchQuery, request: Request):
+        user_role = "INSPECTION_ENGINEER"
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            payload = auth_service.validate_token(auth_header[7:].strip())
+            if payload and "role" in payload:
+                user_role = payload["role"]
+
+        results = doc_store.search_with_rbac(
+            query=query_req.query,
+            user_role=user_role,
+            top_k=query_req.top_k or 5,
+        )
+        return {
+            "query": query_req.query,
+            "user_role": user_role,
+            "total_hits": len(results),
+            "chunks": results,
+        }
 
     # 6. Sandbox Execution Endpoint
     @app.post("/api/v1/sandbox/execute", response_model=SandboxExecResult)
