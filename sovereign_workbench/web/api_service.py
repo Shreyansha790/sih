@@ -81,6 +81,16 @@ class CreateUserResponse(BaseModel):
     generated_password: str
 
 
+class ResetPasswordRequest(BaseModel):
+    username: str
+    password: Optional[str] = None
+
+
+class ResetPasswordResponse(BaseModel):
+    username: str
+    new_password: str
+
+
 class WorkflowExecuteRequest(BaseModel):
     query: str
     task_type: Optional[TaskType] = None
@@ -162,7 +172,13 @@ def create_app() -> FastAPI:
         }
 
     @app.post("/api/v1/auth/generate-password", response_model=GeneratePasswordResponse)
-    async def generate_random_password(req: GeneratePasswordRequest):
+    async def generate_random_password(req: GeneratePasswordRequest, request: Request):
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            payload = auth_service.validate_token(auth_header[7:].strip())
+            if payload and payload.get("role") != UserRole.REFINERY_ADMIN.value:
+                raise HTTPException(status_code=403, detail="Admin privilege required to generate refinery passwords.")
+
         pwd = PasswordGenerator.generate(
             length=req.length,
             include_symbols=req.include_symbols,
@@ -173,13 +189,11 @@ def create_app() -> FastAPI:
 
     @app.post("/api/v1/auth/users/create", response_model=CreateUserResponse)
     async def create_refinery_user(req: CreateUserRequest, request: Request):
-        # Optional: check if caller has admin role
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
             payload = auth_service.validate_token(auth_header[7:].strip())
             if payload and payload.get("role") != UserRole.REFINERY_ADMIN.value:
-                # Warning or enforcement
-                pass
+                raise HTTPException(status_code=403, detail="Admin privilege required to provision new personnel.")
 
         try:
             profile, plain_pwd = user_store.create_user(
@@ -194,9 +208,35 @@ def create_app() -> FastAPI:
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e))
 
+    @app.post("/api/v1/auth/users/reset-password", response_model=ResetPasswordResponse)
+    async def reset_refinery_user_password(req: ResetPasswordRequest, request: Request):
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            payload = auth_service.validate_token(auth_header[7:].strip())
+            if payload and payload.get("role") != UserRole.REFINERY_ADMIN.value:
+                raise HTTPException(status_code=403, detail="Admin privilege required to reset employee passwords.")
+
+        try:
+            new_pwd = user_store.reset_user_password(req.username, req.password)
+            return ResetPasswordResponse(username=req.username, new_password=new_pwd)
+        except ValueError as e:
+            raise HTTPException(status_code=404, detail=str(e))
+
     @app.get("/api/v1/auth/users")
-    async def list_refinery_users():
-        return {"total_users": len(user_store.list_users()), "users": [u.model_dump() for u in user_store.list_users()]}
+    async def list_refinery_users(request: Request):
+        is_admin = False
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            payload = auth_service.validate_token(auth_header[7:].strip())
+            if payload and payload.get("role") == UserRole.REFINERY_ADMIN.value:
+                is_admin = True
+
+        if is_admin:
+            records = user_store.list_admin_user_records()
+            return {"total_users": len(records), "users": records, "is_admin_view": True}
+        else:
+            users = [u.model_dump() for u in user_store.list_users()]
+            return {"total_users": len(users), "users": users, "is_admin_view": False}
 
     # 2. Health & Status
     @app.get("/api/v1/health")

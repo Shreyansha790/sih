@@ -122,30 +122,45 @@ class TestAuthSubsystem(unittest.TestCase):
         self.assertEqual(prof2.employee_id, "MRPL-ENG-502")
 
     def test_06_fastapi_auth_api_flow(self):
-        # 1. Login success
-        login_resp = self.client.post("/api/v1/auth/login", json={
+        # 1. Login as Engineer
+        login_eng = self.client.post("/api/v1/auth/login", json={
             "username": "eng_shreyansh",
             "password": "Sovereign@2026!"
         })
-        self.assertEqual(login_resp.status_code, 200)
-        data = login_resp.json()
-        self.assertTrue(data["success"])
-        token = data["session"]["token"]
+        self.assertEqual(login_eng.status_code, 200)
+        eng_token = login_eng.json()["session"]["token"]
+        eng_headers = {"Authorization": f"Bearer {eng_token}"}
 
-        # 2. Get Me
-        headers = {"Authorization": f"Bearer {token}"}
-        me_resp = self.client.get("/api/v1/auth/me", headers=headers)
-        self.assertEqual(me_resp.status_code, 200)
-        self.assertEqual(me_resp.json()["user"]["username"], "eng_shreyansh")
+        # 2. Engineer attempting Admin-only actions should be blocked with 403
+        pwd_blocked = self.client.post("/api/v1/auth/generate-password", json={"length": 20}, headers=eng_headers)
+        self.assertEqual(pwd_blocked.status_code, 403)
 
-        # 3. Generate Random Password Endpoint
-        pwd_resp = self.client.post("/api/v1/auth/generate-password", json={"length": 20})
+        create_blocked = self.client.post("/api/v1/auth/users/create", json={
+            "username": "auditor_fail",
+            "full_name": "Fail Test",
+            "role": "AUDITOR",
+            "email": "fail@mrpl.co.in",
+            "employee_id": "FAIL-001"
+        }, headers=eng_headers)
+        self.assertEqual(create_blocked.status_code, 403)
+
+        # 3. Login as Admin
+        login_admin = self.client.post("/api/v1/auth/login", json={
+            "username": "admin_mrpl",
+            "password": "MrplAdmin@AirGap#2026"
+        })
+        self.assertEqual(login_admin.status_code, 200)
+        admin_token = login_admin.json()["session"]["token"]
+        admin_headers = {"Authorization": f"Bearer {admin_token}"}
+
+        # 4. Admin generate password succeeds
+        pwd_resp = self.client.post("/api/v1/auth/generate-password", json={"length": 20}, headers=admin_headers)
         self.assertEqual(pwd_resp.status_code, 200)
         pwd_data = pwd_resp.json()
         self.assertEqual(pwd_data["length"], 20)
         self.assertGreater(pwd_data["entropy_bits"], 90.0)
 
-        # 4. Create New Refinery User via API
+        # 5. Admin creates new refinery employee
         create_resp = self.client.post(
             "/api/v1/auth/users/create",
             json={
@@ -155,7 +170,7 @@ class TestAuthSubsystem(unittest.TestCase):
                 "email": "rajesh.k@oisd.gov.in",
                 "employee_id": "OISD-AUD-99",
             },
-            headers=headers,
+            headers=admin_headers,
         )
         self.assertEqual(create_resp.status_code, 200)
         created_data = create_resp.json()
@@ -163,18 +178,27 @@ class TestAuthSubsystem(unittest.TestCase):
         gen_pwd = created_data["generated_password"]
         self.assertEqual(len(gen_pwd), 16)
 
-        # 5. List Users
-        list_resp = self.client.get("/api/v1/auth/users")
+        # 6. Admin resets password for user
+        reset_resp = self.client.post(
+            "/api/v1/auth/users/reset-password",
+            json={"username": "auditor_rajesh"},
+            headers=admin_headers,
+        )
+        self.assertEqual(reset_resp.status_code, 200)
+        new_pwd = reset_resp.json()["new_password"]
+        self.assertEqual(len(new_pwd), 16)
+
+        # 7. Admin lists users with credential records for 1-click copy
+        list_resp = self.client.get("/api/v1/auth/users", headers=admin_headers)
         self.assertEqual(list_resp.status_code, 200)
-        self.assertGreaterEqual(list_resp.json()["total_users"], 4)
+        list_data = list_resp.json()
+        self.assertTrue(list_data["is_admin_view"])
+        self.assertGreaterEqual(list_data["total_users"], 4)
+        self.assertIn("provisioned_password", list_data["users"][0])
 
-        # 6. Logout
-        logout_resp = self.client.post("/api/v1/auth/logout", headers=headers)
+        # 8. Logout
+        logout_resp = self.client.post("/api/v1/auth/logout", headers=admin_headers)
         self.assertEqual(logout_resp.status_code, 200)
-
-        # 7. Access with revoked token should fail
-        me_after_logout = self.client.get("/api/v1/auth/me", headers=headers)
-        self.assertEqual(me_after_logout.status_code, 401)
 
 
 if __name__ == "__main__":

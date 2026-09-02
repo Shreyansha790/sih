@@ -131,3 +131,26 @@ class UserStore:
     def list_users(self) -> List[UserProfile]:
         """Lists all registered refinery personnel."""
         return [entry["profile"] for entry in self._users.values()]
+
+    def list_admin_user_records(self) -> List[Dict]:
+        """Lists registered personnel including active generated credentials for Admin view."""
+        records = []
+        for entry in self._users.values():
+            rec = entry["profile"].model_dump()
+            rec["provisioned_password"] = entry.get("initial_generated_pwd", "••••••••")
+            records.append(rec)
+        return records
+
+    def reset_user_password(self, username: str, new_password: Optional[str] = None) -> str:
+        """Resets an employee's password and returns the new plain password."""
+        entry = self._users.get(username)
+        if not entry:
+            raise ValueError(f"User '{username}' not found.")
+        
+        plain_pwd = new_password or PasswordGenerator.generate(length=16)
+        salt_hex, hash_hex = self.auth_service.hash_password(plain_pwd)
+        entry["salt_hex"] = salt_hex
+        entry["hash_hex"] = hash_hex
+        entry["initial_generated_pwd"] = plain_pwd
+        self.auth_service.reset_failed_attempts(username)
+        return plain_pwd

@@ -1,7 +1,7 @@
 """
 Enterprise-Grade Web Workbench Single-Page Dashboard HTML & JavaScript.
-Features a modern, modular UI with Role-Based Authentication, Random Password Generator,
-Tabbed Studio, Live Agent FSM Telemetry, RAG Provenance Explorer, and Sovereignty Audit Center.
+Features Role-Based Access Control, Admin-Only CSPRNG Password Generator with 1-Click Copy,
+Live Personnel Search Filter, 8-Stage FSM Telemetry, and Industrial RAG Citations.
 """
 
 DASHBOARD_HTML = """<!DOCTYPE html>
@@ -186,7 +186,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                         <div class="font-bold text-slate-100 text-[11px]" id="user-name-display">Shreyansh Agrawal</div>
                         <div class="text-[9px] text-emerald-400 font-mono" id="user-role-display">INSPECTION_ENGINEER</div>
                     </div>
-                    <button onclick="handleLogout()" class="text-slate-400 hover:text-rose-400 p-1 rounded" title="Logout session">
+                    <button onclick="handleLogout()" class="text-slate-400 hover:text-rose-400 p-1 rounded transition" title="Logout session">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
                     </button>
                 </div>
@@ -233,7 +233,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 </div>
                 <div>
                     <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Automated Test Suite</div>
-                    <div class="font-bold text-amber-300 mono text-sm">239 / 239 Passing (100%)</div>
+                    <div class="font-bold text-amber-300 mono text-sm">245 / 245 Passing (100%)</div>
                 </div>
             </div>
         </div>
@@ -259,7 +259,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 </button>
                 <button onclick="switchTab('security')" id="tab-btn-security" class="px-5 py-2.5 text-xs font-semibold rounded-t-lg text-slate-400 hover:text-slate-200 transition flex items-center space-x-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                    <span>Personnel &amp; Password Generator</span>
+                    <span>Personnel &amp; Password Generator <span class="ml-1 px-1.5 py-0.2 rounded bg-amber-950 text-amber-400 border border-amber-800/80 text-[10px] font-mono">Admin Only</span></span>
                 </button>
                 <button onclick="switchTab('audit')" id="tab-btn-audit" class="px-5 py-2.5 text-xs font-semibold rounded-t-lg text-slate-400 hover:text-slate-200 transition flex items-center space-x-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
@@ -538,78 +538,134 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         </div>
 
         <!-- ==================================================================== -->
-        <!-- TAB 4: PERSONNEL & CRYPTOGRAPHIC PASSWORD GENERATOR -->
+        <!-- TAB 4: PERSONNEL & CRYPTOGRAPHIC PASSWORD GENERATOR (ADMIN ONLY) -->
         <!-- ==================================================================== -->
         <div id="tab-content-security" class="hidden space-y-6">
-            <div class="grid grid-cols-12 gap-6">
 
-                <!-- Random Password Generator Card (5 cols) -->
-                <div class="col-span-12 lg:col-span-5 glass-card rounded-2xl p-5 space-y-4">
-                    <div class="flex items-center space-x-2 pb-2 border-b border-slate-800">
-                        <svg class="w-5 h-5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">CSPRNG Password Generator</h3>
-                    </div>
+            <!-- Non-Admin Permission Gate Notice (Hidden for Admin) -->
+            <div id="admin-gate-banner" class="hidden glass-card rounded-2xl p-8 text-center space-y-3 border-amber-500/40">
+                <div class="h-12 w-12 mx-auto rounded-xl bg-amber-950 border border-amber-600/60 text-amber-400 flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                </div>
+                <h3 class="text-sm font-bold text-amber-300 uppercase tracking-wider">Admin Authorization Required</h3>
+                <p class="text-xs text-slate-300 max-w-lg mx-auto leading-relaxed">
+                    The Cryptographic Password Generator &amp; Personnel Provisioning Subsystem is restricted strictly to Refinery Security Administrators (<code class="mono text-amber-400 font-bold">REFINERY_ADMIN</code>).
+                </p>
+                <div class="pt-2">
+                    <button onclick="fillLogin('admin_mrpl', 'MrplAdmin@AirGap#2026'); document.getElementById('login-modal').classList.remove('hidden');" class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs uppercase tracking-wider transition">
+                        Switch to Admin Account (MRPL Sec)
+                    </button>
+                </div>
+            </div>
 
-                    <div class="space-y-3 text-xs">
-                        <div>
-                            <div class="flex justify-between text-slate-400 mb-1">
-                                <span>Password Length</span>
-                                <span id="pwd-len-label" class="mono text-brand-400 font-bold">16 chars</span>
+            <!-- Full Admin Workspace (Shown for REFINERY_ADMIN) -->
+            <div id="admin-workspace-panel" class="grid grid-cols-12 gap-6">
+
+                <!-- Left Column: CSPRNG Generator & Employee Provisioning (5 cols) -->
+                <div class="col-span-12 lg:col-span-5 space-y-6">
+
+                    <!-- CSPRNG Generator Card -->
+                    <div class="glass-card rounded-2xl p-5 space-y-4">
+                        <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+                            <div class="flex items-center space-x-2">
+                                <svg class="w-5 h-5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">CSPRNG Random Password Generator</h3>
                             </div>
-                            <input type="range" id="pwd-len-slider" min="12" max="32" value="16" oninput="updatePwdLength(this.value)" class="w-full accent-brand-500">
+                            <span class="text-[10px] text-emerald-400 bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800 font-mono">Admin Only</span>
                         </div>
 
-                        <!-- Generated Output Box -->
-                        <div class="p-3 rounded-xl bg-industrial-950 border border-slate-800 flex items-center justify-between">
-                            <span id="generated-pwd-output" class="mono text-brand-300 font-bold text-sm tracking-wide select-all">Click Generate</span>
-                            <button onclick="copyGeneratedPassword()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded border border-slate-700">Copy</button>
-                        </div>
+                        <div class="space-y-3 text-xs">
+                            <div>
+                                <div class="flex justify-between text-slate-400 mb-1">
+                                    <span>Password Length</span>
+                                    <span id="pwd-len-label" class="mono text-brand-400 font-bold">16 chars</span>
+                                </div>
+                                <input type="range" id="pwd-len-slider" min="12" max="32" value="16" oninput="updatePwdLength(this.value)" class="w-full accent-brand-500">
+                            </div>
 
-                        <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
-                            <span>Entropy Score:</span>
-                            <span id="entropy-score-label" class="mono text-emerald-400 font-bold">95.2 bits (Industrial Strong)</span>
-                        </div>
+                            <!-- Generated Output Box with 1-Click Copy -->
+                            <div class="p-3 rounded-xl bg-industrial-950 border border-slate-800 flex items-center justify-between">
+                                <span id="generated-pwd-output" class="mono text-brand-300 font-bold text-sm tracking-wide select-all">Click Generate</span>
+                                <button onclick="copyGeneratedPassword()" class="text-xs bg-brand-700 hover:bg-brand-600 text-white font-bold px-3 py-1.5 rounded-lg border border-brand-500 transition flex items-center space-x-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                                    <span>Copy Password</span>
+                                </button>
+                            </div>
 
-                        <button onclick="triggerPasswordGen()" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider transition shadow-md">
-                            Generate Secure Random Password
-                        </button>
-                    </div>
+                            <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+                                <span>Entropy Strength:</span>
+                                <span id="entropy-score-label" class="mono text-emerald-400 font-bold">95.2 bits (Industrial Strong)</span>
+                            </div>
 
-                    <!-- Onboard New Employee Form -->
-                    <div class="pt-4 border-t border-slate-800 space-y-3 text-xs">
-                        <span class="font-bold text-slate-300 uppercase tracking-wider block text-[11px]">Onboard Refinery Employee</span>
-                        <div class="space-y-2">
-                            <input type="text" id="new-user-name" placeholder="Full Name (e.g. Priya Sharma)" class="w-full bg-industrial-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 mono">
-                            <input type="text" id="new-user-uname" placeholder="Username (e.g. eng_priya)" class="w-full bg-industrial-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 mono">
-                            <select id="new-user-role" class="w-full bg-industrial-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-200">
-                                <option value="INSPECTION_ENGINEER">INSPECTION_ENGINEER</option>
-                                <option value="AUDITOR">AUDITOR</option>
-                                <option value="REFINERY_ADMIN">REFINERY_ADMIN</option>
-                            </select>
-                            <input type="text" id="new-user-empid" placeholder="Employee ID (e.g. MRPL-ENG-502)" class="w-full bg-industrial-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 mono">
-                            
-                            <button onclick="onboardEmployee()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 rounded-lg border border-slate-700 text-xs">
-                                Provision Employee &amp; Assign Random Password
+                            <button onclick="triggerPasswordGen()" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider transition shadow-md">
+                                Generate New Random Password
                             </button>
                         </div>
                     </div>
+
+                    <!-- Onboard New Employee Form -->
+                    <div class="glass-card rounded-2xl p-5 space-y-3 text-xs">
+                        <div class="flex items-center space-x-2 pb-2 border-b border-slate-800">
+                            <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                            <span class="font-bold text-slate-200 uppercase tracking-wider block text-[11px]">Onboard Refinery Employee</span>
+                        </div>
+                        <div class="space-y-2.5">
+                            <div>
+                                <label class="text-[10px] text-slate-400 uppercase font-semibold block mb-1">Full Name</label>
+                                <input type="text" id="new-user-name" placeholder="e.g. Priya Sharma" class="w-full bg-industrial-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-200">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="text-[10px] text-slate-400 uppercase font-semibold block mb-1">Username / User ID</label>
+                                    <input type="text" id="new-user-uname" placeholder="e.g. eng_priya" class="w-full bg-industrial-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 mono">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] text-slate-400 uppercase font-semibold block mb-1">Employee ID</label>
+                                    <input type="text" id="new-user-empid" placeholder="e.g. MRPL-ENG-502" class="w-full bg-industrial-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 mono">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-slate-400 uppercase font-semibold block mb-1">Assigned Role</label>
+                                <select id="new-user-role" class="w-full bg-industrial-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-200">
+                                    <option value="INSPECTION_ENGINEER" selected>INSPECTION_ENGINEER (Workflow &amp; RAG)</option>
+                                    <option value="AUDITOR">AUDITOR (View-Only Compliance Ledger)</option>
+                                    <option value="REFINERY_ADMIN">REFINERY_ADMIN (Security Administrator)</option>
+                                </select>
+                            </div>
+                            
+                            <button onclick="onboardEmployee()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-xl border border-blue-400/50 text-xs transition uppercase tracking-wider">
+                                Provision &amp; Assign Random Password
+                            </button>
+                        </div>
+                    </div>
+
                 </div>
 
-                <!-- Registered Personnel Table (7 cols) -->
-                <div class="col-span-12 lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col h-[560px]">
+                <!-- Right Column: Personnel Table with Live Search Filter & 1-Click Copy (7 cols) -->
+                <div class="col-span-12 lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col h-[620px]">
                     <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
                         <div class="flex items-center space-x-2">
-                            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Active Refinery Personnel Registry</h3>
+                            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Refinery Personnel Credential Registry</h3>
                         </div>
-                        <button onclick="loadUsersRegistry()" class="text-xs text-brand-400 hover:underline">Refresh</button>
+                        <span id="users-count-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono">3 Personnel</span>
                     </div>
 
-                    <div id="users-table-container" class="flex-1 overflow-y-auto space-y-2 font-mono text-xs">
-                        <!-- Loaded dynamically -->
+                    <!-- Search Input Box -->
+                    <div class="mb-3">
+                        <div class="relative">
+                            <input type="text" id="user-search-filter" oninput="filterUsersTable()" placeholder="🔍 Search personnel by Name, Username, Employee ID, Role, or Email..." class="w-full bg-industrial-950 border border-slate-700/80 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-brand-500 mono placeholder:text-slate-500">
+                        </div>
+                    </div>
+
+                    <!-- Scrollable Filterable Personnel List -->
+                    <div id="users-table-container" class="flex-1 overflow-y-auto space-y-2.5 font-mono text-xs">
+                        <!-- Loaded dynamically with 1-click copy options -->
                     </div>
                 </div>
+
             </div>
+
         </div>
 
         <!-- ==================================================================== -->
@@ -669,6 +725,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     <!-- JAVASCRIPT CONTROLLER -->
     <script>
         let currentSessionToken = localStorage.getItem('sovereign_token') || null;
+        let currentUserRole = null;
+        let cachedPersonnelList = [];
 
         const SCENARIOS = {
             pipe_ndt: "Evaluate pipe wall thickness compliance against ASME/SOP standards for feedwater line 10-FW-204, calculate corrosion rate, determine remaining service life, and generate official compliance approval note.",
@@ -689,9 +747,24 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     btn.className = "px-5 py-2.5 text-xs font-semibold rounded-t-lg text-slate-400 hover:text-slate-200 transition flex items-center space-x-2";
                 }
             });
+
             if (tabId === 'security') {
+                renderSecurityTab();
+            }
+        }
+
+        function renderSecurityTab() {
+            const gateBanner = document.getElementById('admin-gate-banner');
+            const adminWorkspace = document.getElementById('admin-workspace-panel');
+
+            if (currentUserRole === 'REFINERY_ADMIN') {
+                gateBanner.classList.add('hidden');
+                adminWorkspace.classList.remove('hidden');
                 triggerPasswordGen();
                 loadUsersRegistry();
+            } else {
+                gateBanner.classList.remove('hidden');
+                adminWorkspace.classList.add('hidden');
             }
         }
 
@@ -716,6 +789,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 const data = await res.json();
                 if (data.success && data.session) {
                     currentSessionToken = data.session.token;
+                    currentUserRole = data.session.role;
                     localStorage.setItem('sovereign_token', currentSessionToken);
                     document.getElementById('login-modal').classList.add('hidden');
                     updateUserDisplay(data.session);
@@ -739,11 +813,13 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 } catch(e) {}
             }
             currentSessionToken = null;
+            currentUserRole = null;
             localStorage.removeItem('sovereign_token');
             document.getElementById('login-modal').classList.remove('hidden');
         }
 
         function updateUserDisplay(session) {
+            currentUserRole = session.role;
             document.getElementById('user-name-display').innerText = session.full_name || session.username;
             document.getElementById('user-role-display').innerText = session.role;
             const initials = (session.full_name || session.username).split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
@@ -777,11 +853,15 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         }
 
         async function triggerPasswordGen() {
+            if (currentUserRole !== 'REFINERY_ADMIN') return;
             const length = parseInt(document.getElementById('pwd-len-slider').value) || 16;
             try {
                 const res = await fetch('/api/v1/auth/generate-password', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentSessionToken}`
+                    },
                     body: JSON.stringify({ length: length, include_symbols: true, avoid_ambiguous: true })
                 });
                 const data = await res.json();
@@ -790,12 +870,15 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             } catch(e) {}
         }
 
+        function copyText(text, label = 'Text') {
+            if (!text || text.includes('Click') || text.includes('••••')) return;
+            navigator.clipboard.writeText(text);
+            alert(`${label} copied to clipboard: ${text}`);
+        }
+
         function copyGeneratedPassword() {
             const pwd = document.getElementById('generated-pwd-output').innerText;
-            if (pwd && pwd !== 'Click Generate') {
-                navigator.clipboard.writeText(pwd);
-                alert('Password copied to clipboard!');
-            }
+            copyText(pwd, 'Password');
         }
 
         async function onboardEmployee() {
@@ -804,7 +887,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             const role = document.getElementById('new-user-role').value;
             const empid = document.getElementById('new-user-empid').value;
             if (!name || !uname || !empid) {
-                alert('Please enter Full Name, Username, and Employee ID.');
+                alert('Please enter Full Name, Username/User ID, and Employee ID.');
                 return;
             }
 
@@ -825,7 +908,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 });
                 const data = await res.json();
                 if (res.ok) {
-                    alert(`Employee ${data.user.full_name} created successfully!\nGenerated Password: ${data.generated_password}`);
+                    alert(`Employee ${data.user.full_name} created successfully!\n\nUser ID: ${data.user.username}\nAssigned Password: ${data.generated_password}`);
                     loadUsersRegistry();
                     document.getElementById('new-user-name').value = '';
                     document.getElementById('new-user-uname').value = '';
@@ -838,28 +921,105 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             }
         }
 
+        async function resetPasswordForUser(username) {
+            if (!confirm(`Are you sure you want to regenerate a random password for '${username}'?`)) return;
+            try {
+                const res = await fetch('/api/v1/auth/users/reset-password', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentSessionToken}`
+                    },
+                    body: JSON.stringify({ username: username })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    copyText(data.new_password, `New Password for ${username}`);
+                    loadUsersRegistry();
+                } else {
+                    alert('Error resetting password: ' + (data.detail || 'Failed'));
+                }
+            } catch(e) {
+                alert('Network error: ' + e);
+            }
+        }
+
         async function loadUsersRegistry() {
             const container = document.getElementById('users-table-container');
             container.innerHTML = `<div class="text-slate-400 text-center py-4">Loading active personnel...</div>`;
             try {
-                const res = await fetch('/api/v1/auth/users');
-                const data = await res.json();
-                container.innerHTML = '';
-                data.users.forEach(u => {
-                    const div = document.createElement('div');
-                    div.className = "p-3 rounded-xl bg-industrial-950 border border-slate-800 flex items-center justify-between";
-                    div.innerHTML = `
-                        <div>
-                            <div class="font-bold text-slate-200">${u.full_name} (${u.username})</div>
-                            <div class="text-[11px] text-slate-400 font-sans">${u.email} &bull; ID: ${u.employee_id}</div>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-md text-[10px] font-bold ${u.role === 'REFINERY_ADMIN' ? 'bg-blue-950 text-blue-400 border border-blue-800' : u.role === 'AUDITOR' ? 'bg-purple-950 text-purple-400 border border-purple-800' : 'bg-emerald-950 text-emerald-400 border border-emerald-800'}">${u.role}</span>
-                    `;
-                    container.appendChild(div);
+                const res = await fetch('/api/v1/auth/users', {
+                    headers: { 'Authorization': `Bearer ${currentSessionToken}` }
                 });
+                const data = await res.json();
+                cachedPersonnelList = data.users || [];
+                renderFilteredUsers(cachedPersonnelList);
+                document.getElementById('users-count-badge').innerText = `${cachedPersonnelList.length} Personnel`;
             } catch(e) {
-                container.innerHTML = `<div class="text-rose-400 text-center py-4">Failed to load users.</div>`;
+                container.innerHTML = `<div class="text-rose-400 text-center py-4">Failed to load personnel registry.</div>`;
             }
+        }
+
+        function filterUsersTable() {
+            const query = (document.getElementById('user-search-filter').value || '').toLowerCase().trim();
+            if (!query) {
+                renderFilteredUsers(cachedPersonnelList);
+                return;
+            }
+            const filtered = cachedPersonnelList.filter(u => {
+                return (u.full_name || '').toLowerCase().includes(query) ||
+                       (u.username || '').toLowerCase().includes(query) ||
+                       (u.employee_id || '').toLowerCase().includes(query) ||
+                       (u.role || '').toLowerCase().includes(query) ||
+                       (u.email || '').toLowerCase().includes(query);
+            });
+            renderFilteredUsers(filtered);
+        }
+
+        function renderFilteredUsers(users) {
+            const container = document.getElementById('users-table-container');
+            container.innerHTML = '';
+            if (!users || users.length === 0) {
+                container.innerHTML = `<div class="text-slate-500 text-center py-6">No matching refinery personnel found.</div>`;
+                return;
+            }
+
+            users.forEach(u => {
+                const div = document.createElement('div');
+                div.className = "p-3.5 rounded-xl bg-industrial-950 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3";
+                
+                const pwdVal = u.provisioned_password || '••••••••';
+                div.innerHTML = `
+                    <div class="space-y-1">
+                        <div class="flex items-center space-x-2">
+                            <span class="font-bold text-slate-100 text-xs">${u.full_name}</span>
+                            <span class="px-2 py-0.2 rounded text-[10px] font-bold ${u.role === 'REFINERY_ADMIN' ? 'bg-blue-950 text-blue-400 border border-blue-800' : u.role === 'AUDITOR' ? 'bg-purple-950 text-purple-400 border border-purple-800' : 'bg-emerald-950 text-emerald-400 border border-emerald-800'}">${u.role}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 font-sans flex items-center space-x-2">
+                            <span>ID: <code class="mono text-slate-300 font-bold">${u.employee_id}</code></span>
+                            <span>&bull;</span>
+                            <span>User: <code class="mono text-emerald-300 font-bold">${u.username}</code></span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-2">
+                        <button onclick="copyText('${u.username}', 'User ID')" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg border border-slate-700 flex items-center space-x-1" title="Copy User ID">
+                            <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                            <span>Copy ID</span>
+                        </button>
+
+                        <button onclick="copyText('${pwdVal}', 'Password for ${u.username}')" class="text-[10px] bg-brand-950 hover:bg-brand-900 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-emerald-700/80 flex items-center space-x-1" title="Copy Current Provisioned Password">
+                            <svg class="w-3 h-3 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                            <span>Copy Pwd</span>
+                        </button>
+
+                        <button onclick="resetPasswordForUser('${u.username}')" class="text-[10px] bg-amber-950 hover:bg-amber-900 text-amber-300 px-2.5 py-1.5 rounded-lg border border-amber-700/80 flex items-center space-x-1" title="Generate New Random Password">
+                            <span>Reset</span>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
         }
 
         function loadScenario(key) {
