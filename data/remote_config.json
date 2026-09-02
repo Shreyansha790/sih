@@ -1,0 +1,50 @@
+{
+  "min_wall_thickness_threshold_mm": {
+    "key": "min_wall_thickness_threshold_mm",
+    "value": 7.0,
+    "value_type": "number",
+    "description": "Critical shutdown wall thickness threshold for refinery piping",
+    "updated_at": 1788332524.5460236,
+    "updated_by": "system"
+  },
+  "strict_oisd_118_layout_validation": {
+    "key": "strict_oisd_118_layout_validation",
+    "value": true,
+    "value_type": "boolean",
+    "description": "Mandate automated inter-unit separation checks per OISD-118",
+    "updated_at": 1788332524.5460236,
+    "updated_by": "system"
+  },
+  "auto_repair_ast_sandbox_errors": {
+    "key": "auto_repair_ast_sandbox_errors",
+    "value": true,
+    "value_type": "boolean",
+    "description": "Enable bounded single-pass automated code repair in sandbox",
+    "updated_at": 1788332524.5460236,
+    "updated_by": "system"
+  },
+  "max_rag_token_budget": {
+    "key": "max_rag_token_budget",
+    "value": 4096,
+    "value_type": "number",
+    "description": "Upper token limit for dynamic context pruning and RAG grounding",
+    "updated_at": 1788332524.5460236,
+    "updated_by": "system"
+  },
+  "refinery_turnaround_mode": {
+    "key": "refinery_turnaround_mode",
+    "value": false,
+    "value_type": "boolean",
+    "description": "System-wide turnaround emergency mode flag",
+    "updated_at": 1788332524.5460236,
+    "updated_by": "system"
+  },
+  "test_feature_flag": {
+    "key": "test_feature_flag",
+    "value": true,
+    "value_type": "boolean",
+    "description": "Test flag",
+    "updated_at": 1788332657.1248107,
+    "updated_by": "admin"
+  }
+}

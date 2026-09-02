@@ -1,0 +1,67 @@
+{
+  "pipe_inspections": {
+    "10-FW-204": {
+      "data": {
+        "tag": "10-FW-204",
+        "unit": "CDU-02",
+        "service": "Feedwater Piping",
+        "nominal_thickness_mm": 9.5,
+        "measured_thickness_mm": 7.42,
+        "corrosion_rate_mm_yr": 0.18,
+        "remaining_life_years": 2.33,
+        "status": "CONDITIONAL",
+        "last_inspected": "2026-08-28",
+        "inspector": "eng_shreyansh"
+      },
+      "create_time": 1788332524.532768,
+      "update_time": 1788332524.532768
+    },
+    "12-HC-1001": {
+      "data": {
+        "tag": "12-HC-1001",
+        "unit": "HCU-301",
+        "service": "Hydrocracker Feed Line",
+        "nominal_thickness_mm": 14.0,
+        "measured_thickness_mm": 13.65,
+        "corrosion_rate_mm_yr": 0.08,
+        "remaining_life_years": 11.25,
+        "status": "ACCEPTABLE",
+        "last_inspected": "2026-08-15",
+        "inspector": "eng_priya"
+      },
+      "create_time": 1788332524.5344138,
+      "update_time": 1788332524.5344138
+    },
+    "99-TEST-DOC": {
+      "data": {
+        "tag": "99-TEST-DOC",
+        "nominal_thickness_mm": 10.0
+      },
+      "create_time": 1788332657.0992215,
+      "update_time": 1788332657.0992215
+    }
+  },
+  "refinery_assets": {
+    "V-102": {
+      "data": {
+        "asset_tag": "V-102",
+        "name": "Crude Overhead Flash Drum",
+        "design_pressure_bar": 18.5,
+        "design_temp_c": 320,
+        "criticality": "HIGH"
+      },
+      "create_time": 1788332524.535576,
+      "update_time": 1788332524.535576
+    },
+    "P-101A": {
+      "data": {
+        "asset_tag": "P-101A",
+        "name": "Crude Charge Main Pump",
+        "motor_kw": 450,
+        "criticality": "CRITICAL"
+      },
+      "create_time": 1788332524.537589,
+      "update_time": 1788332524.537589
+    }
+  }
+}

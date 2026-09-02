@@ -216,8 +216,15 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     <span>Agent Studio</span>
                 </button>
                 <button onclick="switchView('rag')" id="nav-btn-rag" class="w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850 text-left transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                     <span>Industrial RAG Corpus</span>
+                </button>
+                <button onclick="switchView('sovereignbase')" id="nav-btn-sovereignbase" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850 text-left transition">
+                    <div class="flex items-center space-x-2.5">
+                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/></svg>
+                        <span>SovereignBase (BaaS)</span>
+                    </div>
+                    <span class="text-[8px] px-1.5 py-0.2 rounded bg-amber-950/80 text-amber-400 mono">Local</span>
                 </button>
                 <button onclick="switchView('artifacts')" id="nav-btn-artifacts" class="w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850 text-left transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
@@ -611,6 +618,114 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             </div>
 
             <!-- ================================================================ -->
+            <!-- VIEW: SOVEREIGNBASE (ON-PREMISE FIREBASE BAAS CONSOLE) -->
+            <!-- ================================================================ -->
+            <div id="view-sovereignbase" class="hidden space-y-5">
+                
+                <!-- BaaS Header & Sub-Navigation -->
+                <div class="surface-panel rounded-xl p-4 border border-zinc-800 flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-xs font-semibold text-zinc-100">SovereignBase Enterprise Console</span>
+                            <span class="text-[9px] px-2 py-0.5 rounded bg-amber-950/80 text-amber-400 border border-amber-800/80 font-mono">100% On-Premise BaaS</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-500">Air-gapped NoSQL Document DB, Object Buckets, and Dynamic Feature Flags</p>
+                    </div>
+
+                    <div class="flex items-center space-x-1.5 text-xs">
+                        <button onclick="switchSovereignBaseTab('firestore')" id="sbase-tab-firestore" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-100 font-medium">SovereignStore (NoSQL)</button>
+                        <button onclick="switchSovereignBaseTab('storage')" id="sbase-tab-storage" class="px-3 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850">SovereignStorage (Buckets)</button>
+                        <button onclick="switchSovereignBaseTab('config')" id="sbase-tab-config" class="px-3 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850">SovereignConfig (Remote Flags)</button>
+                    </div>
+                </div>
+
+                <!-- SUB-VIEW 1: SOVEREIGNSTORE (FIRESTORE CLONE) -->
+                <div id="sbase-content-firestore" class="grid grid-cols-12 gap-4">
+                    <!-- Column 1: Collections (3 cols) -->
+                    <div class="col-span-12 lg:col-span-3 surface-panel rounded-xl p-3.5 border border-zinc-800 space-y-2 h-[420px] flex flex-col">
+                        <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
+                            <span class="font-semibold text-zinc-300">Collections</span>
+                            <button onclick="createDbCollectionPrompt()" class="text-brand-500 hover:text-brand-400 font-bold">+</button>
+                        </div>
+                        <div id="sbase-col-list" class="flex-1 overflow-y-auto space-y-1 text-xs mono">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Column 2: Documents in Collection (4 cols) -->
+                    <div class="col-span-12 lg:col-span-4 surface-panel rounded-xl p-3.5 border border-zinc-800 space-y-2 h-[420px] flex flex-col">
+                        <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
+                            <span id="sbase-selected-col-title" class="font-semibold text-zinc-300">Documents</span>
+                            <button onclick="createDbDocumentPrompt()" class="text-brand-emerald hover:text-emerald-400 font-medium text-[11px]">+ Add Doc</button>
+                        </div>
+                        <div id="sbase-doc-list" class="flex-1 overflow-y-auto space-y-1 text-xs mono">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Column 3: Document JSON Inspector / Editor (5 cols) -->
+                    <div class="col-span-12 lg:col-span-5 surface-panel rounded-xl p-3.5 border border-zinc-800 space-y-2 h-[420px] flex flex-col">
+                        <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
+                            <span id="sbase-selected-doc-title" class="font-semibold text-zinc-300">Document Payload</span>
+                            <div class="flex items-center space-x-1.5">
+                                <button onclick="saveSelectedDbDoc()" class="px-2.5 py-1 rounded bg-brand-500 hover:bg-brand-600 text-white text-[10px]">Save</button>
+                                <button onclick="deleteSelectedDbDoc()" class="px-2 py-1 rounded bg-zinc-850 hover:bg-rose-950 text-rose-400 text-[10px]">Delete</button>
+                            </div>
+                        </div>
+                        <textarea id="sbase-doc-json-editor" class="flex-1 w-full surface-input rounded-lg p-2.5 text-xs mono text-zinc-200 resize-none font-mono" placeholder="Select a document to inspect fields..."></textarea>
+                    </div>
+                </div>
+
+                <!-- SUB-VIEW 2: SOVEREIGNSTORAGE (BUCKETS EXPLORER) -->
+                <div id="sbase-content-storage" class="hidden grid grid-cols-12 gap-4">
+                    <!-- Left: Bucket Selector & Upload (4 cols) -->
+                    <div class="col-span-12 lg:col-span-4 surface-panel rounded-xl p-4 border border-zinc-800 space-y-3">
+                        <div class="text-xs font-semibold text-zinc-200">Storage Buckets</div>
+                        <select id="sbase-bucket-select" onchange="loadSelectedBucketBlobs()" class="w-full surface-input rounded-lg p-2 text-xs">
+                            <option value="inspection_scans">inspection_scans</option>
+                            <option value="pid_drawings">pid_drawings</option>
+                            <option value="deliverable_reports">deliverable_reports</option>
+                        </select>
+
+                        <div class="pt-2 border-t border-zinc-800 space-y-2 text-xs">
+                            <span class="font-medium text-zinc-300 block text-[11px]">Upload File to Bucket</span>
+                            <input type="text" id="sbase-upload-filename" placeholder="e.g. weld_radiograph_01.dat" class="w-full surface-input rounded-lg p-2 text-xs mono">
+                            <textarea id="sbase-upload-content" rows="4" placeholder="File content / text payload..." class="w-full surface-input rounded-lg p-2 text-xs mono"></textarea>
+                            <button onclick="uploadBlobDirect()" class="w-full bg-brand-500 hover:bg-brand-600 text-white py-2 rounded-lg text-xs font-medium transition">
+                                Upload to Local Bucket
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right: Blobs in Bucket (8 cols) -->
+                    <div class="col-span-12 lg:col-span-8 surface-panel rounded-xl p-4 border border-zinc-800 space-y-3 h-[420px] flex flex-col">
+                        <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
+                            <span id="sbase-bucket-title" class="font-semibold text-zinc-200">Bucket Files</span>
+                            <span id="sbase-bucket-file-count" class="text-[10px] text-zinc-500 mono">0 Files</span>
+                        </div>
+                        <div id="sbase-blobs-table" class="flex-1 overflow-y-auto space-y-2 text-xs font-mono">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-VIEW 3: SOVEREIGNCONFIG (REMOTE FLAGS) -->
+                <div id="sbase-content-config" class="hidden surface-panel rounded-xl p-4 border border-zinc-800 space-y-3">
+                    <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-xs">
+                        <div>
+                            <h3 class="font-semibold text-zinc-200">Dynamic Remote Configuration</h3>
+                            <p class="text-[11px] text-zinc-500">Live feature flags &amp; engineering thresholds (Zero Server Restart)</p>
+                        </div>
+                        <button onclick="loadRemoteConfigs()" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1.5 rounded-lg transition font-medium">Refresh Flags</button>
+                    </div>
+                    <div id="sbase-config-table" class="space-y-2 text-xs font-mono">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ================================================================ -->
             <!-- VIEW 3: ARTIFACTS & DELIVERABLES -->
             <!-- ================================================================ -->
             <div id="view-artifacts" class="hidden space-y-5">
@@ -848,7 +963,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         }
 
         function switchView(viewId) {
-            const views = ['studio', 'rag', 'artifacts', 'security', 'audit'];
+            const views = ['studio', 'rag', 'sovereignbase', 'artifacts', 'security', 'audit'];
             views.forEach(v => {
                 const el = document.getElementById(`view-${v}`);
                 const btn = document.getElementById(`nav-btn-${v}`);
@@ -864,6 +979,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             const titles = {
                 studio: 'Agent Studio',
                 rag: 'Industrial RAG Corpus',
+                sovereignbase: 'SovereignBase (BaaS Console)',
                 artifacts: 'Artifacts & Deliverables',
                 security: 'Access & Security',
                 audit: 'Audit & Sovereignty'
@@ -872,6 +988,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 
             if (viewId === 'security') {
                 renderSecurityView();
+            } else if (viewId === 'sovereignbase') {
+                loadDbCollections();
+                loadSelectedBucketBlobs();
+                loadRemoteConfigs();
             }
         }
 
@@ -1395,6 +1515,286 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     });
                 } else {
                     container.innerHTML = `<div class="text-zinc-500 text-center py-3 font-sans text-xs">No matching grounded chunks found for your security clearance.</div>`;
+                }
+            } catch(e) {}
+        }
+
+        // ====================================================================
+        // SOVEREIGNBASE BAAS JAVASCRIPT CONTROLLER
+        // ====================================================================
+        let currentDbCollection = 'pipe_inspections';
+        let currentDbDocId = '10-FW-204';
+        let cachedDbDocuments = [];
+
+        function switchSovereignBaseTab(tab) {
+            const tabs = ['firestore', 'storage', 'config'];
+            tabs.forEach(t => {
+                const el = document.getElementById(`sbase-content-${t}`);
+                const btn = document.getElementById(`sbase-tab-${t}`);
+                if (t === tab) {
+                    el.classList.remove('hidden');
+                    btn.className = "px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-100 font-medium";
+                } else {
+                    el.classList.add('hidden');
+                    btn.className = "px-3 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850";
+                }
+            });
+
+            if (tab === 'firestore') loadDbCollections();
+            if (tab === 'storage') loadSelectedBucketBlobs();
+            if (tab === 'config') loadRemoteConfigs();
+        }
+
+        async function loadDbCollections() {
+            const listEl = document.getElementById('sbase-col-list');
+            if (!listEl) return;
+            try {
+                const res = await fetch('/api/v1/sovereign-base/collections');
+                const data = await res.json();
+                listEl.innerHTML = '';
+                (data.collections || []).forEach(col => {
+                    const btn = document.createElement('button');
+                    btn.className = `w-full text-left px-2.5 py-1.5 rounded text-xs transition ${col === currentDbCollection ? 'bg-brand-500/20 text-brand-400 font-bold' : 'text-zinc-400 hover:bg-zinc-850 hover:text-zinc-200'}`;
+                    btn.innerText = `📁 ${col}`;
+                    btn.onclick = () => selectDbCollection(col);
+                    listEl.appendChild(btn);
+                });
+                if (data.collections && data.collections.length > 0) {
+                    if (!data.collections.includes(currentDbCollection)) {
+                        currentDbCollection = data.collections[0];
+                    }
+                    selectDbCollection(currentDbCollection);
+                }
+            } catch(e) {}
+        }
+
+        async function selectDbCollection(colName) {
+            currentDbCollection = colName;
+            document.getElementById('sbase-selected-col-title').innerText = `Docs: ${colName}`;
+            const listEl = document.getElementById('sbase-doc-list');
+            listEl.innerHTML = `<div class="text-zinc-500 text-center py-4">Loading documents...</div>`;
+
+            try {
+                const res = await fetch(`/api/v1/sovereign-base/collections/${colName}`);
+                const data = await res.json();
+                cachedDbDocuments = data.documents || [];
+                listEl.innerHTML = '';
+
+                if (cachedDbDocuments.length === 0) {
+                    listEl.innerHTML = `<div class="text-zinc-500 text-center py-4">No documents in collection.</div>`;
+                    document.getElementById('sbase-doc-json-editor').value = '';
+                    return;
+                }
+
+                cachedDbDocuments.forEach(doc => {
+                    const btn = document.createElement('button');
+                    btn.className = `w-full text-left px-2.5 py-1.5 rounded text-xs transition ${doc.id === currentDbDocId ? 'bg-zinc-800 text-zinc-100 font-bold border border-zinc-700' : 'text-zinc-400 hover:bg-zinc-850 hover:text-zinc-200'}`;
+                    btn.innerText = `📄 ${doc.id}`;
+                    btn.onclick = () => selectDbDoc(doc.id, doc.data);
+                    listEl.appendChild(btn);
+                });
+
+                selectDbDoc(cachedDbDocuments[0].id, cachedDbDocuments[0].data);
+            } catch(e) {}
+        }
+
+        function selectDbDoc(docId, docData) {
+            currentDbDocId = docId;
+            document.getElementById('sbase-selected-doc-title').innerText = `${currentDbCollection}/${docId}`;
+            document.getElementById('sbase-doc-json-editor').value = JSON.stringify(docData || {}, null, 2);
+        }
+
+        async function saveSelectedDbDoc() {
+            if (!currentDbCollection || !currentDbDocId) return;
+            const text = document.getElementById('sbase-doc-json-editor').value;
+            try {
+                const parsed = JSON.parse(text);
+                const res = await fetch(`/api/v1/sovereign-base/collections/${currentDbCollection}/${currentDbDocId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: parsed })
+                });
+                if (res.ok) {
+                    showToast(`Saved '${currentDbDocId}' in SovereignStore`, 'emerald');
+                    selectDbCollection(currentDbCollection);
+                } else {
+                    showToast('Failed to save document', 'rose');
+                }
+            } catch(e) {
+                showToast('Invalid JSON payload in editor', 'rose');
+            }
+        }
+
+        async function deleteSelectedDbDoc() {
+            if (!currentDbCollection || !currentDbDocId) return;
+            if (!confirm(`Delete '${currentDbDocId}' from collection '${currentDbCollection}'?`)) return;
+            try {
+                const res = await fetch(`/api/v1/sovereign-base/collections/${currentDbCollection}/${currentDbDocId}`, { method: 'DELETE' });
+                if (res.ok) {
+                    showToast(`Deleted ${currentDbDocId}`, 'emerald');
+                    selectDbCollection(currentDbCollection);
+                }
+            } catch(e) {}
+        }
+
+        async function createDbDocumentPrompt() {
+            const docId = prompt('Enter new Document ID (e.g. 14-STM-501):');
+            if (!docId) return;
+            try {
+                await fetch(`/api/v1/sovereign-base/collections/${currentDbCollection}/${docId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: { id: docId, created_at: new Date().toISOString() } })
+                });
+                showToast(`Created document ${docId}`, 'emerald');
+                selectDbCollection(currentDbCollection);
+            } catch(e) {}
+        }
+
+        async function createDbCollectionPrompt() {
+            const colName = prompt('Enter new Collection Name (e.g. turbine_sensors):');
+            if (!colName) return;
+            try {
+                await fetch(`/api/v1/sovereign-base/collections/${colName}/doc_01`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: { initialized: true } })
+                });
+                showToast(`Created collection ${colName}`, 'emerald');
+                loadDbCollections();
+            } catch(e) {}
+        }
+
+        async function loadSelectedBucketBlobs() {
+            const bucketSelect = document.getElementById('sbase-bucket-select');
+            if (!bucketSelect) return;
+            const bName = bucketSelect.value;
+            const table = document.getElementById('sbase-blobs-table');
+            table.innerHTML = `<div class="text-zinc-500 text-center py-4">Listing bucket objects...</div>`;
+
+            try {
+                const res = await fetch(`/api/v1/sovereign-base/storage/buckets/${bName}`);
+                const data = await res.json();
+                table.innerHTML = '';
+                document.getElementById('sbase-bucket-file-count').innerText = `${data.total_files} Files`;
+
+                if (!data.files || data.files.length === 0) {
+                    table.innerHTML = `<div class="text-zinc-500 text-center py-6">Bucket '${bName}' is empty.</div>`;
+                    return;
+                }
+
+                data.files.forEach(file => {
+                    const div = document.createElement('div');
+                    div.className = "p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-between";
+                    const sizeKb = (file.size_bytes / 1024).toFixed(1);
+                    div.innerHTML = `
+                        <div class="space-y-0.5">
+                            <div class="flex items-center space-x-2">
+                                <span class="font-semibold text-zinc-100 font-sans text-xs">${file.name}</span>
+                                <span class="text-[9px] px-1.5 py-0.2 rounded bg-zinc-850 text-zinc-400">${file.content_type}</span>
+                            </div>
+                            <div class="text-[10px] text-zinc-500 flex items-center space-x-2">
+                                <span>Size: <code class="text-zinc-300">${sizeKb} KB</code></span>
+                                <span>&bull;</span>
+                                <span>SHA: <code class="text-brand-emerald">${(file.sha256_hash || '').substring(0, 10)}...</code></span>
+                            </div>
+                        </div>
+                        <button onclick="deleteBlobDirect('${file.name}')" class="text-zinc-500 hover:text-rose-400 p-1 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    `;
+                    table.appendChild(div);
+                });
+            } catch(e) {}
+        }
+
+        async function uploadBlobDirect() {
+            const bName = document.getElementById('sbase-bucket-select').value;
+            const fname = document.getElementById('sbase-upload-filename').value;
+            const content = document.getElementById('sbase-upload-content').value;
+            if (!fname || !content) {
+                showToast('Please provide Filename and Content', 'rose');
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/v1/sovereign-base/storage/buckets/${bName}/upload`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ blob_name: fname, content_text: content })
+                });
+                if (res.ok) {
+                    showToast(`Uploaded '${fname}' to '${bName}'`, 'emerald');
+                    document.getElementById('sbase-upload-filename').value = '';
+                    document.getElementById('sbase-upload-content').value = '';
+                    loadSelectedBucketBlobs();
+                } else {
+                    showToast('Upload failed', 'rose');
+                }
+            } catch(e) {
+                showToast('Upload error', 'rose');
+            }
+        }
+
+        async function deleteBlobDirect(blobName) {
+            const bName = document.getElementById('sbase-bucket-select').value;
+            if (!confirm(`Delete '${blobName}' from bucket '${bName}'?`)) return;
+            try {
+                const res = await fetch(`/api/v1/sovereign-base/storage/buckets/${bName}/${blobName}`, { method: 'DELETE' });
+                if (res.ok) {
+                    showToast(`Deleted ${blobName}`, 'emerald');
+                    loadSelectedBucketBlobs();
+                }
+            } catch(e) {}
+        }
+
+        async function loadRemoteConfigs() {
+            const table = document.getElementById('sbase-config-table');
+            if (!table) return;
+            table.innerHTML = `<div class="text-zinc-500 text-center py-4">Loading parameter flags...</div>`;
+
+            try {
+                const res = await fetch('/api/v1/sovereign-base/config');
+                const data = await res.json();
+                table.innerHTML = '';
+
+                Object.entries(data.parameters || {}).forEach(([k, param]) => {
+                    const div = document.createElement('div');
+                    div.className = "p-3 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-between";
+                    const isBool = param.value_type === 'boolean';
+                    div.innerHTML = `
+                        <div class="space-y-0.5">
+                            <div class="flex items-center space-x-2">
+                                <span class="font-bold text-zinc-200 font-sans text-xs">${k}</span>
+                                <span class="text-[9px] px-1.5 py-0.2 rounded bg-zinc-850 text-brand-500">${param.value_type}</span>
+                            </div>
+                            <p class="text-[11px] text-zinc-500 font-sans">${param.description}</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            ${isBool ? `
+                                <button onclick="toggleRemoteConfigBool('${k}', ${param.value})" class="px-3 py-1 rounded text-xs font-semibold ${param.value ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-zinc-850 text-zinc-400 border border-zinc-750'}">
+                                    ${param.value ? 'ENABLED' : 'DISABLED'}
+                                </button>
+                            ` : `
+                                <span class="text-xs text-zinc-200 font-bold bg-zinc-900 px-2.5 py-1 rounded border border-zinc-800">${param.value}</span>
+                            `}
+                        </div>
+                    `;
+                    table.appendChild(div);
+                });
+            } catch(e) {}
+        }
+
+        async function toggleRemoteConfigBool(key, currentVal) {
+            try {
+                const res = await fetch(`/api/v1/sovereign-base/config/${key}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ value: !currentVal })
+                });
+                if (res.ok) {
+                    showToast(`Updated '${key}' = ${!currentVal}`, 'emerald');
+                    loadRemoteConfigs();
                 }
             } catch(e) {}
         }

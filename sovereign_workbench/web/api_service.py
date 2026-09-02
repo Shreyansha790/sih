@@ -40,6 +40,12 @@ from sovereign_workbench.sandbox.deliverable_gen import DeliverableManager
 from sovereign_workbench.auth.auth_service import AuthService, PasswordGenerator, UserProfile, UserRole, SessionToken
 from sovereign_workbench.auth.user_store import UserStore
 from sovereign_workbench.rag.document_store import get_enterprise_knowledge_store, Department, SecurityClearance
+from sovereign_workbench.sovereign_base import (
+    get_sovereign_db,
+    get_sovereign_storage,
+    get_sovereign_functions,
+    get_sovereign_config,
+)
 from sovereign_workbench.common.logger import get_logger
 import base64
 
@@ -120,6 +126,36 @@ class UploadDocumentResponse(BaseModel):
     file_size_bytes: int
     chunk_count: int
     sha256_hash: str
+
+
+class DbSetDocumentRequest(BaseModel):
+    data: Dict[str, Any]
+    merge: bool = False
+
+
+class DbQueryRequest(BaseModel):
+    collection: str
+    field: Optional[str] = None
+    op: Optional[str] = "=="
+    value: Optional[Any] = None
+    limit: Optional[int] = 50
+    order_by: Optional[str] = None
+    descending: bool = False
+
+
+class StorageUploadRequest(BaseModel):
+    blob_name: str
+    content_b64: Optional[str] = None
+    content_text: Optional[str] = None
+    content_type: Optional[str] = None
+    custom_metadata: Optional[Dict[str, Any]] = None
+
+
+class ConfigUpdateRequest(BaseModel):
+    value: Any
+    description: Optional[str] = ""
+    updated_by: Optional[str] = "admin"
+
 
 
 
@@ -486,6 +522,121 @@ def create_app() -> FastAPI:
     @app.post("/api/v1/deliverables/xlsx", response_model=ArtifactMetadata)
     async def generate_xlsx(req: XlsxGenerationRequest):
         return DeliverableManager.generate_xlsx_audit_workbook(req, output_dir="artifacts")
+
+    # 8. SovereignBase BaaS (Firebase Alternative) Endpoints
+    s_db = get_sovereign_db()
+    s_storage = get_sovereign_storage()
+    s_config = get_sovereign_config()
+
+    # --- SovereignStore (Firestore clone) ---
+    @app.get("/api/v1/sovereign-base/collections")
+    async def list_db_collections():
+        return {"collections": s_db.list_collections()}
+
+    @app.get("/api/v1/sovereign-base/collections/{col_name}")
+    async def get_db_collection_docs(col_name: str):
+        docs = s_db.collection(col_name).get()
+        return {
+            "collection": col_name,
+            "total_documents": len(docs),
+            "documents": [d.model_dump() for d in docs],
+        }
+
+    @app.get("/api/v1/sovereign-base/collections/{col_name}/{doc_id}")
+    async def get_db_document(col_name: str, doc_id: str):
+        snap = s_db.collection(col_name).doc(doc_id).get()
+        if not snap.exists:
+            raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found in '{col_name}'.")
+        return snap.model_dump()
+
+    @app.post("/api/v1/sovereign-base/collections/{col_name}/{doc_id}")
+    async def set_db_document(col_name: str, doc_id: str, req: DbSetDocumentRequest):
+        snap = s_db.collection(col_name).doc(doc_id).set(req.data, merge=req.merge)
+        return snap.model_dump()
+
+    @app.delete("/api/v1/sovereign-base/collections/{col_name}/{doc_id}")
+    async def delete_db_document(col_name: str, doc_id: str):
+        success = s_db.collection(col_name).doc(doc_id).delete()
+        if not success:
+            raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found.")
+        return {"status": "deleted", "doc_id": doc_id, "collection": col_name}
+
+    @app.post("/api/v1/sovereign-base/query")
+    async def query_db_collection(req: DbQueryRequest):
+        col_ref = s_db.collection(req.collection)
+        if req.field and req.value is not None:
+            q = col_ref.where(req.field, req.op or "==", req.value)
+        else:
+            q = col_ref.order_by(req.order_by, descending=req.descending) if req.order_by else col_ref
+        
+        if req.order_by and req.field:
+            q = q.order_by(req.order_by, descending=req.descending)
+        if req.limit:
+            q = q.limit(req.limit)
+
+        results = q.get() if hasattr(q, "get") else col_ref.get()
+        return {
+            "collection": req.collection,
+            "total_matches": len(results),
+            "documents": [d.model_dump() for d in results],
+        }
+
+    # --- SovereignStorage (Cloud Storage clone) ---
+    @app.get("/api/v1/sovereign-base/storage/buckets")
+    async def list_storage_buckets():
+        return {"buckets": s_storage.list_buckets()}
+
+    @app.get("/api/v1/sovereign-base/storage/buckets/{bucket_name}")
+    async def list_bucket_blobs(bucket_name: str):
+        blobs = s_storage.bucket(bucket_name).list_blobs()
+        return {
+            "bucket": bucket_name,
+            "total_files": len(blobs),
+            "files": [b.model_dump() for b in blobs],
+        }
+
+    @app.post("/api/v1/sovereign-base/storage/buckets/{bucket_name}/upload")
+    async def upload_bucket_blob(bucket_name: str, req: StorageUploadRequest):
+        if req.content_b64:
+            data = base64.b64decode(req.content_b64)
+        elif req.content_text:
+            data = req.content_text.encode("utf-8")
+        else:
+            raise HTTPException(status_code=400, detail="content_b64 or content_text required.")
+
+        meta = s_storage.bucket(bucket_name).upload_bytes(
+            blob_name=req.blob_name,
+            data=data,
+            content_type=req.content_type,
+            custom_metadata=req.custom_metadata,
+        )
+        return meta.model_dump()
+
+    @app.delete("/api/v1/sovereign-base/storage/buckets/{bucket_name}/{blob_name}")
+    async def delete_bucket_blob(bucket_name: str, blob_name: str):
+        success = s_storage.bucket(bucket_name).delete_blob(blob_name)
+        if not success:
+            raise HTTPException(status_code=404, detail=f"Blob '{blob_name}' not found in '{bucket_name}'.")
+        return {"status": "deleted", "blob_name": blob_name, "bucket": bucket_name}
+
+    # --- SovereignConfig (Remote Config clone) ---
+    @app.get("/api/v1/sovereign-base/config")
+    async def get_all_remote_config():
+        params = s_config.get_all_parameters()
+        return {
+            "total_parameters": len(params),
+            "parameters": {k: v.model_dump() for k, v in params.items()},
+        }
+
+    @app.post("/api/v1/sovereign-base/config/{key}")
+    async def update_remote_config(key: str, req: ConfigUpdateRequest):
+        param = s_config.set_parameter(
+            key=key,
+            value=req.value,
+            description=req.description or "",
+            updated_by=req.updated_by or "admin",
+        )
+        return param.model_dump()
 
     @app.get("/api/v1/artifacts/{artifact_filename}")
     async def get_artifact(artifact_filename: str):

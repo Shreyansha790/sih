@@ -1,0 +1,12 @@
+{
+  "name": "CDU_Turnaround_Compliance_Summary_2026.txt",
+  "bucket": "deliverable_reports",
+  "size_bytes": 102,
+  "content_type": "text/plain",
+  "sha256_hash": "0c7e0dd9cb47538d3c2d1df44f10b96a8cdbad1ca67796fa43e1f711422bf705",
+  "created_time": 1788332524.5656447,
+  "custom_metadata": {
+    "unit": "CDU-02",
+    "author": "eng_shreyansh"
+  }
+}
