@@ -40,6 +40,7 @@ from sovereign_workbench.sandbox.executor import SandboxExecutor
 from sovereign_workbench.sandbox.repair_loop import SinglePassRepairEngine
 from sovereign_workbench.sandbox.deliverable_gen import DeliverableManager
 from sovereign_workbench.monitor.sovereignty_auditor import SovereigntyAuditor
+from sovereign_workbench.sovereign_base import get_sovereign_db, get_sovereign_storage
 from sovereign_workbench.common.logger import get_logger
 
 logger = get_logger("workflow_runner")
@@ -269,6 +270,38 @@ class SovereignWorkflowRunner:
             )
             xlsx_meta = DeliverableManager.generate_xlsx_audit_workbook(xlsx_req, output_dir=output_dir)
             fsm.context.execution_artifacts.append(xlsx_meta.model_dump())
+
+            # Automatically sync generated deliverables into SovereignBase
+            try:
+                s_storage = get_sovereign_storage()
+                s_db = get_sovereign_db()
+                if os.path.exists(docx_meta.filepath):
+                    with open(docx_meta.filepath, "rb") as f:
+                        s_storage.bucket("deliverable_reports").upload_bytes(
+                            blob_name=os.path.basename(docx_meta.filepath),
+                            data=f.read(),
+                            content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                            custom_metadata={"task_id": fsm.task_id, "type": "docx_approval_note"},
+                        )
+                if os.path.exists(xlsx_meta.filepath):
+                    with open(xlsx_meta.filepath, "rb") as f:
+                        s_storage.bucket("deliverable_reports").upload_bytes(
+                            blob_name=os.path.basename(xlsx_meta.filepath),
+                            data=f.read(),
+                            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            custom_metadata={"task_id": fsm.task_id, "type": "xlsx_audit_workbook"},
+                        )
+                s_db.collection("pipe_inspections").doc(fsm.task_id[:8]).set({
+                    "task_id": fsm.task_id,
+                    "query": query,
+                    "status": "COMPLETED",
+                    "docx_report": docx_meta.filename,
+                    "xlsx_report": xlsx_meta.filename,
+                    "docx_sha256": docx_meta.sha256_hash,
+                    "xlsx_sha256": xlsx_meta.sha256_hash,
+                })
+            except Exception as e:
+                logger.warning(f"Non-blocking SovereignBase sync: {e}")
 
         elif classified_type == TaskType.CODE_GENERATION:
             # Execute generated code in sandbox with single-pass repair
