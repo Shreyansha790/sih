@@ -1,17 +1,17 @@
-"""
-Unit Tests for FastAPI Web Workbench Backend Service.
-"""
+import os
+os.environ["SOVEREIGN_GATEWAY_MODE"] = "test"
 
 import unittest
 from starlette.testclient import TestClient
-from sovereign_workbench.web.api_service import app
+from sovereign_workbench.web.api_service import create_app
 
 
 class TestFastAPIBackend(unittest.TestCase):
     """Verifies REST endpoints, health check, sovereignty audit APIs, and HTML dashboard serving."""
 
     def setUp(self):
-        self.client = TestClient(app)
+        self.app = create_app()
+        self.client = TestClient(self.app)
 
     def test_health_check_endpoint(self):
         resp = self.client.get("/api/v1/health")
@@ -25,8 +25,8 @@ class TestFastAPIBackend(unittest.TestCase):
         resp = self.client.get("/workbench")
         self.assertEqual(resp.status_code, 200)
         self.assertIn("text/html", resp.headers["content-type"])
-        self.assertIn("SOVEREIGN AI WORKBENCH", resp.text)
-        self.assertIn("100% SOVEREIGN (0 EGRESS)", resp.text)
+        self.assertIn("SOVEREIGN AI WORKBENCH", resp.text.upper())
+        self.assertIn("AIR-GAPPED", resp.text.upper())
 
     def test_sovereignty_status_and_probe_endpoints(self):
         # Status

@@ -45,8 +45,8 @@ class LocalOllamaProvider(BaseLLMProvider):
         self,
         profile: ModelProfile = ModelProfile.FAST_GENERAL,
         endpoint_url: str = "http://127.0.0.1:11434",
-        model_name: str = "llama3.2:3b",
-        timeout: float = 30.0,
+        model_name: str = "qwen3:8b",
+        timeout: float = 120.0,
     ):
         _validate_local_endpoint(endpoint_url)
         super().__init__(profile=profile, endpoint_url=endpoint_url)

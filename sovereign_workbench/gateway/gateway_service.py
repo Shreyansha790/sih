@@ -55,9 +55,9 @@ class ModelGateway:
         cls,
         ollama_endpoint: str = "http://127.0.0.1:11434",
         vllm_endpoint: str = "http://127.0.0.1:8000",
-        fast_general_model: str = "llama3.2:3b",
-        deep_reasoner_model: str = "deepseek-ai/DeepSeek-R1-Distill-Qwen-8B",
-        vision_model: str = "llama3.2-vision:11b",
+        fast_general_model: str = "qwen3:8b",
+        deep_reasoner_model: str = "qwen3:8b",
+        vision_model: str = "qwen3:8b",
         router: Optional[ModelRouter] = None,
     ) -> "ModelGateway":
         """
