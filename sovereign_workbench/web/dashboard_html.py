@@ -797,7 +797,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     <p class="text-xs text-zinc-400 max-w-md mx-auto">
                         The CSPRNG Random Password Generator and Personnel Directory are restricted to Refinery Security Administrators (<code>REFINERY_ADMIN</code>).
                     </p>
-                    <button onclick="fillLogin('admin_mrpl', 'MrplAdmin@AirGap#2026'); document.getElementById('login-modal').classList.remove('hidden');" class="bg-amber-600 hover:bg-amber-500 text-black font-semibold px-4 py-1.5 rounded-lg text-xs transition">
+                    <button onclick="quickAdminLogin()" class="bg-amber-600 hover:bg-amber-500 text-black font-semibold px-4 py-1.5 rounded-lg text-xs transition">
                         Switch to Admin Account
                     </button>
                 </div>
@@ -915,7 +915,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     <!-- CLIENT CONTROLLER -->
     <script>
         let currentSessionToken = localStorage.getItem('sovereign_token') || null;
-        let currentUserRole = null;
+        let currentUserRole = localStorage.getItem('sovereign_role') || null;
         let cachedUsersList = [];
 
         const SCENARIOS = {
@@ -1025,8 +1025,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         function renderSecurityView() {
             const lockBanner = document.getElementById('admin-lock-banner');
             const panel = document.getElementById('admin-panel-content');
+            if (!lockBanner || !panel) return;
 
-            if (currentUserRole === 'REFINERY_ADMIN') {
+            const role = (currentUserRole || localStorage.getItem('sovereign_role') || '').toUpperCase();
+            const isAdmin = role === 'REFINERY_ADMIN' || role === 'ADMIN';
+
+            if (isAdmin) {
                 lockBanner.classList.add('hidden');
                 panel.classList.remove('hidden');
                 triggerAdminPasswordGen();
@@ -1035,6 +1039,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 lockBanner.classList.remove('hidden');
                 panel.classList.add('hidden');
             }
+        }
+
+        async function quickAdminLogin() {
+            fillLogin('admin_mrpl', 'MrplAdmin@AirGap#2026');
+            const fakeEvent = { preventDefault: () => {} };
+            await handleLogin(fakeEvent);
         }
 
         function fillLogin(u, p) {
@@ -1060,8 +1070,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     currentSessionToken = data.session.token;
                     currentUserRole = data.session.role;
                     localStorage.setItem('sovereign_token', currentSessionToken);
+                    localStorage.setItem('sovereign_role', currentUserRole);
                     document.getElementById('login-modal').classList.add('hidden');
                     updateUserUI(data.session);
+                    renderSecurityView();
                     showToast(`Signed in as ${data.session.full_name}`, 'emerald');
                 } else {
                     errBox.innerText = data.error || 'Invalid credentials.';
@@ -1085,15 +1097,26 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             currentSessionToken = null;
             currentUserRole = null;
             localStorage.removeItem('sovereign_token');
+            localStorage.removeItem('sovereign_role');
             document.getElementById('login-modal').classList.remove('hidden');
+            renderSecurityView();
         }
 
         function updateUserUI(session) {
             currentUserRole = session.role;
+            if (currentUserRole) {
+                localStorage.setItem('sovereign_role', currentUserRole);
+            }
             document.getElementById('sidebar-user-name').innerText = session.full_name || session.username;
             document.getElementById('sidebar-user-role').innerText = session.role;
             const initials = (session.full_name || session.username).split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
             document.getElementById('sidebar-user-avatar').innerText = initials || 'US';
+
+            // If security view is active, immediately update its lock state
+            const secView = document.getElementById('view-security');
+            if (secView && !secView.classList.contains('hidden')) {
+                renderSecurityView();
+            }
         }
 
         async function checkAuthStatus() {
@@ -1123,7 +1146,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         }
 
         async function triggerAdminPasswordGen() {
-            if (currentUserRole !== 'REFINERY_ADMIN') return;
+            const role = (currentUserRole || localStorage.getItem('sovereign_role') || '').toUpperCase();
+            if (role !== 'REFINERY_ADMIN' && role !== 'ADMIN') return;
             const len = parseInt(document.getElementById('admin-pwd-slider').value) || 16;
             try {
                 const res = await fetch('/api/v1/auth/generate-password', {
