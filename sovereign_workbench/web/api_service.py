@@ -691,6 +691,15 @@ def create_app() -> FastAPI:
             "Content-Disposition": f'attachment; filename="{blob_name}"'
         })
 
+    @app.get("/static/mrpl_logo.png")
+    @app.get("/static/logo.png")
+    @app.get("/api/v1/assets/logo.png")
+    async def get_mrpl_logo():
+        static_path = os.path.join(os.path.dirname(__file__), "static", "mrpl_logo.png")
+        if os.path.exists(static_path):
+            return FileResponse(static_path, media_type="image/png")
+        raise HTTPException(status_code=404, detail="Logo not found.")
+
     @app.get("/api/v1/artifacts/{artifact_filename}")
     async def get_artifact(artifact_filename: str):
         file_path = os.path.join("artifacts", artifact_filename)

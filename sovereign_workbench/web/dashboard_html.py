@@ -14,6 +14,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sovereign AI Workbench — MRPL Industrial Intelligence (SIH26117)</title>
+    <link rel="icon" type="image/png" href="/static/mrpl_logo.png">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -144,11 +145,13 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     <div id="login-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
         <div class="surface-panel rounded-xl p-6 max-w-sm w-full shadow-2xl border border-zinc-700 space-y-5">
             <div class="space-y-1 text-left">
-                <div class="flex items-center space-x-2">
-                    <div class="w-7 h-7 rounded-lg bg-brand-500 flex items-center justify-center text-white font-bold text-xs">SA</div>
-                    <h2 class="text-sm font-bold text-zinc-100 tracking-tight">Sovereign AI Workbench</h2>
+                <div class="flex items-center space-x-2.5">
+                    <img src="/static/mrpl_logo.png" alt="MRPL" class="w-8 h-8 object-contain rounded-lg bg-white p-0.5 border border-zinc-700 shadow shrink-0">
+                    <div>
+                        <h2 class="text-sm font-bold text-zinc-100 tracking-tight">Sovereign AI Workbench</h2>
+                        <div class="text-[10px] text-zinc-400">MRPL On-Premise Industrial Gate</div>
+                    </div>
                 </div>
-                <p class="text-xs text-zinc-400">MRPL On-Premise Industrial Authentication Gate</p>
             </div>
 
             <!-- Quick Demo Credentials -->
@@ -194,9 +197,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <!-- Top App Brand -->
         <div class="p-4 space-y-4">
             <div class="flex items-center space-x-2.5 pb-3 border-b border-zinc-800">
-                <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-600 to-brand-500 flex items-center justify-center text-white font-bold text-xs shadow">
-                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
-                </div>
+                <img src="/static/mrpl_logo.png" alt="MRPL" class="w-9 h-9 object-contain rounded-lg bg-white p-0.5 border border-zinc-700 shadow shrink-0">
                 <div>
                     <div class="flex items-center space-x-1.5">
                         <span class="text-xs font-bold text-zinc-100 tracking-tight">SOVEREIGN WORKBENCH</span>
@@ -292,7 +293,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <header class="h-14 border-b border-zinc-800 bg-zinc-900/60 backdrop-blur px-6 flex items-center justify-between sticky top-0 z-30">
             <!-- Breadcrumbs -->
             <div class="flex items-center space-x-2 text-xs">
-                <span class="text-zinc-500">Refinery MRPL</span>
+                <img src="/static/mrpl_logo.png" alt="MRPL" class="w-4 h-4 object-contain rounded bg-white p-0.5 inline-block">
+                <span class="text-zinc-400 font-medium">Mangalore Refinery (MRPL)</span>
                 <span class="text-zinc-600">/</span>
                 <span class="text-zinc-500">CDU Spool Line</span>
                 <span class="text-zinc-600">/</span>
