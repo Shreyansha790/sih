@@ -142,7 +142,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     </div>
 
     <!-- AUTHENTICATION MODAL -->
-    <div id="login-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div id="login-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4" style="display: none;">
         <div class="surface-panel rounded-xl p-6 max-w-sm w-full shadow-2xl border border-zinc-700 space-y-5 relative">
             <!-- Close / Dismiss Button -->
             <button type="button" onclick="dismissLoginModal()" class="absolute top-4 right-4 text-zinc-400 hover:text-zinc-200 text-sm p-1 rounded hover:bg-zinc-800 transition" title="Dismiss / Continue as Active Persona">
@@ -1481,26 +1481,31 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         }
 
         async function checkAuthStatus() {
+            const savedRole = localStorage.getItem('sovereign_role') || 'INSPECTION_ENGINEER';
+            const defaultUser = savedRole === 'REFINERY_ADMIN' 
+                ? { username: 'admin_mrpl', full_name: 'Refinery Security Administrator', role: 'REFINERY_ADMIN' }
+                : (savedRole === 'AUDITOR' 
+                    ? { username: 'auditor_oisd', full_name: 'OISD Safety Compliance Auditor', role: 'AUDITOR' }
+                    : { username: 'eng_shreyansh', full_name: 'Shreyansh Agrawal', role: 'INSPECTION_ENGINEER' });
+
+            currentUserRole = savedRole;
+            updateUserUI(defaultUser);
+            hideLoginModal();
+
             if (!currentSessionToken) {
-                showLoginModal();
                 return;
             }
+
             try {
                 const res = await fetch('/api/v1/auth/me', {
                     headers: { 'Authorization': `Bearer ${currentSessionToken}` }
                 });
                 if (res.ok) {
                     const data = await res.json();
-                    hideLoginModal();
                     updateUserUI(data.user);
-                } else {
-                    showLoginModal();
                 }
             } catch(e) {
-                const savedRole = localStorage.getItem('sovereign_role') || 'INSPECTION_ENGINEER';
-                const savedName = savedRole === 'REFINERY_ADMIN' ? 'Refinery Security Administrator' : (savedRole === 'AUDITOR' ? 'OISD Safety Auditor' : 'Shreyansh Agrawal');
-                hideLoginModal();
-                updateUserUI({ username: savedRole.toLowerCase(), full_name: savedName, role: savedRole });
+                console.warn("Auth status checked in offline/local mode:", e);
             }
         }
 
