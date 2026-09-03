@@ -1264,12 +1264,21 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             views.forEach(v => {
                 const el = document.getElementById(`view-${v}`);
                 const btn = document.getElementById(`nav-btn-${v}`);
-                if (v === viewId) {
-                    el.classList.remove('hidden');
-                    btn.className = "w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg nav-active text-left transition";
-                } else {
-                    el.classList.add('hidden');
-                    btn.className = "w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850 text-left transition";
+                if (el) {
+                    if (v === viewId) {
+                        el.classList.remove('hidden');
+                        el.style.display = 'block';
+                    } else {
+                        el.classList.add('hidden');
+                        el.style.display = 'none';
+                    }
+                }
+                if (btn) {
+                    if (v === viewId) {
+                        btn.className = "w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg nav-active text-left transition";
+                    } else {
+                        btn.className = "w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850 text-left transition";
+                    }
                 }
             });
 
@@ -1281,14 +1290,25 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 security: 'Access & Security',
                 audit: 'Audit & Sovereignty'
             };
-            document.getElementById('top-breadcrumb-title').innerText = titles[viewId] || 'Agent Studio';
+            const topTitle = document.getElementById('top-breadcrumb-title');
+            if (topTitle) topTitle.innerText = titles[viewId] || 'Agent Studio';
 
-            if (viewId === 'security') {
-                renderSecurityView();
-            } else if (viewId === 'sovereignbase') {
-                loadDbCollections();
-                loadSelectedBucketBlobs();
-                loadRemoteConfigs();
+            try {
+                if (viewId === 'security') {
+                    renderSecurityView();
+                } else if (viewId === 'sovereignbase') {
+                    loadDbCollections();
+                    loadSelectedBucketBlobs();
+                    loadRemoteConfigs();
+                } else if (viewId === 'artifacts') {
+                    loadArtifactsList();
+                } else if (viewId === 'rag') {
+                    loadKnowledgeDocs();
+                } else if (viewId === 'audit') {
+                    loadAuditLedger();
+                }
+            } catch(e) {
+                console.warn(`View init failed for ${viewId}:`, e);
             }
         }
 
@@ -1297,12 +1317,21 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             tabs.forEach(t => {
                 const content = document.getElementById(`studio-content-${t}`);
                 const btn = document.getElementById(`studio-tab-${t}`);
-                if (t === tabName) {
-                    content.classList.remove('hidden');
-                    btn.className = "pb-2 border-b-2 border-brand-500 text-zinc-100 font-semibold";
-                } else {
-                    content.classList.add('hidden');
-                    btn.className = "pb-2 text-zinc-500 hover:text-zinc-300";
+                if (content) {
+                    if (t === tabName) {
+                        content.classList.remove('hidden');
+                        content.style.display = 'block';
+                    } else {
+                        content.classList.add('hidden');
+                        content.style.display = 'none';
+                    }
+                }
+                if (btn) {
+                    if (t === tabName) {
+                        btn.className = "pb-2 border-b-2 border-brand-500 text-zinc-100 font-semibold";
+                    } else {
+                        btn.className = "pb-2 text-zinc-500 hover:text-zinc-300";
+                    }
                 }
             });
         }
@@ -2307,18 +2336,31 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             tabs.forEach(t => {
                 const el = document.getElementById(`sbase-content-${t}`);
                 const btn = document.getElementById(`sbase-tab-${t}`);
-                if (t === tab) {
-                    el.classList.remove('hidden');
-                    btn.className = "px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-100 font-medium";
-                } else {
-                    el.classList.add('hidden');
-                    btn.className = "px-3 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850";
+                if (el) {
+                    if (t === tab) {
+                        el.classList.remove('hidden');
+                        el.style.display = 'block';
+                    } else {
+                        el.classList.add('hidden');
+                        el.style.display = 'none';
+                    }
+                }
+                if (btn) {
+                    if (t === tab) {
+                        btn.className = "px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-100 font-medium";
+                    } else {
+                        btn.className = "px-3 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850";
+                    }
                 }
             });
 
-            if (tab === 'firestore') loadDbCollections();
-            if (tab === 'storage') loadSelectedBucketBlobs();
-            if (tab === 'config') loadRemoteConfigs();
+            try {
+                if (tab === 'firestore') loadDbCollections();
+                if (tab === 'storage') loadSelectedBucketBlobs();
+                if (tab === 'config') loadRemoteConfigs();
+            } catch(e) {
+                console.warn(`SovereignBase tab init failed for ${tab}:`, e);
+            }
         }
 
         async function loadDbCollections() {
