@@ -277,7 +277,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             <div class="space-y-1">
                 <div class="flex items-center justify-between text-[10px] text-zinc-500 font-mono">
                     <span>ACTIVE PERSONA</span>
-                    <button type="button" onclick="document.getElementById('login-modal').classList.remove('hidden')" class="text-brand-500 hover:underline">Change</button>
+                    <button type="button" onclick="showLoginModal()" class="text-brand-500 hover:underline">Change</button>
                 </div>
                 <div class="grid grid-cols-3 gap-1">
                     <button type="button" onclick="selectPersona('eng')" id="sb-persona-eng" class="px-1.5 py-1 rounded bg-zinc-900 hover:bg-zinc-850 text-zinc-300 text-center text-[10px] border border-zinc-800 transition" title="Switch to Inspection Engineer">
@@ -1243,8 +1243,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             } else if (action === 'rag') {
                 switchView('rag');
             } else if (action === 'switch_admin') {
-                fillLogin('admin_mrpl', 'MrplAdmin@AirGap#2026');
-                document.getElementById('login-modal').classList.remove('hidden');
+                selectPersona('admin');
             }
         }
 
@@ -1328,6 +1327,24 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             }
         }
 
+        function showLoginModal() {
+            const modal = document.getElementById('login-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                modal.style.display = 'flex';
+            }
+        }
+
+        function hideLoginModal() {
+            const modal = document.getElementById('login-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                modal.style.display = 'none';
+            }
+        }
+
         const PERSONAS = {
             eng: { u: 'eng_shreyansh', p: 'Sovereign@2026!', name: 'Shreyansh Agrawal', role: 'INSPECTION_ENGINEER' },
             admin: { u: 'admin_mrpl', p: 'MrplAdmin@AirGap#2026', name: 'Refinery Security Administrator', role: 'REFINERY_ADMIN' },
@@ -1341,10 +1358,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             if (uInput) uInput.value = persona.u;
             if (pInput) pInput.value = persona.p;
 
+            hideLoginModal();
             await performLogin(persona.u, persona.p, persona.name, persona.role);
         }
 
         async function performLogin(u, p, fallbackName, fallbackRole) {
+            hideLoginModal();
             const errBox = document.getElementById('login-error');
             const submitBtn = document.getElementById('login-submit-btn');
             if (errBox) errBox.classList.add('hidden');
@@ -1362,7 +1381,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     currentUserRole = data.session.role;
                     localStorage.setItem('sovereign_token', currentSessionToken);
                     localStorage.setItem('sovereign_role', currentUserRole);
-                    document.getElementById('login-modal').classList.add('hidden');
                     updateUserUI(data.session);
                     renderSecurityView();
                     showToast(`Signed in as ${data.session.full_name}`, 'emerald');
@@ -1382,7 +1400,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             currentSessionToken = `sovereign.local.${btoa(u)}`;
             localStorage.setItem('sovereign_token', currentSessionToken);
             localStorage.setItem('sovereign_role', currentUserRole);
-            document.getElementById('login-modal').classList.add('hidden');
             updateUserUI({ username: u, full_name: name, role: role });
             renderSecurityView();
             showToast(`Active Persona: ${name}`, 'emerald');
@@ -1396,7 +1413,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         }
 
         function dismissLoginModal() {
-            document.getElementById('login-modal').classList.add('hidden');
+            hideLoginModal();
             if (!currentUserRole) {
                 selectPersona('eng');
             }
@@ -1426,7 +1443,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             currentUserRole = null;
             localStorage.removeItem('sovereign_token');
             localStorage.removeItem('sovereign_role');
-            document.getElementById('login-modal').classList.remove('hidden');
+            showLoginModal();
             renderSecurityView();
         }
 
@@ -1465,7 +1482,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 
         async function checkAuthStatus() {
             if (!currentSessionToken) {
-                document.getElementById('login-modal').classList.remove('hidden');
+                showLoginModal();
                 return;
             }
             try {
@@ -1474,13 +1491,16 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 });
                 if (res.ok) {
                     const data = await res.json();
-                    document.getElementById('login-modal').classList.add('hidden');
+                    hideLoginModal();
                     updateUserUI(data.user);
                 } else {
-                    document.getElementById('login-modal').classList.remove('hidden');
+                    showLoginModal();
                 }
             } catch(e) {
-                document.getElementById('login-modal').classList.remove('hidden');
+                const savedRole = localStorage.getItem('sovereign_role') || 'INSPECTION_ENGINEER';
+                const savedName = savedRole === 'REFINERY_ADMIN' ? 'Refinery Security Administrator' : (savedRole === 'AUDITOR' ? 'OISD Safety Auditor' : 'Shreyansh Agrawal');
+                hideLoginModal();
+                updateUserUI({ username: savedRole.toLowerCase(), full_name: savedName, role: savedRole });
             }
         }
 
