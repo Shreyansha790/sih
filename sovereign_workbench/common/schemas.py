@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, ConfigDict
 
 class ModelProfile(str, Enum):
     """Supported local model capability profiles."""
+    ZERO_LLM = "zero_llm"
     FAST_GENERAL = "fast_general"
     DEEP_REASONER_CODER = "deep_reasoner_coder"
     VISION = "vision"

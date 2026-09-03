@@ -122,4 +122,41 @@ Replicate Firebase Storage file manager:
 - [ ] Complete automated test suite continues to pass with 100% green execution (295/295 tests).
 - [ ] Console loads smoothly without console errors or missing assets.
 
+## 2026-09-03T12:24:59+05:30
 
+Implement an intelligent, automated LLM capability classifier and dynamic model router with live latency, VRAM footprint, and token tracking telemetry in the Sovereign AI Workbench.
+
+Working directory: `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih`
+Integrity mode: demo
+
+## Requirements
+
+### R1. Intelligent Capability Router & Classifier
+Enhance `sovereign_workbench/gateway/router.py` with multi-vector automated model selection:
+- **Zero-LLM Fast Path**: Deterministic AST math evaluation and regex normalization with 0 token spend.
+- **Semantic & Keyword Intent Classification**: Automatically routes prompts to `FAST_GENERAL` (`qwen3:8b`), `DEEP_REASONER_CODER` (`qwen2.5-coder`), `VISION` (`qwen2.5-vl`), or `ZERO_LLM`.
+- **Complexity Scoring**: Calculates prompt token density, code syntax markers, and reasoning depth to select the optimal compute profile.
+- **Speculative Verification & Fallback**: Evaluates outputs in sandbox and escalates upon verification failure.
+
+### R2. Live Telemetry & Metrics Tracking
+Integrate end-to-end telemetry into `ModelGateway`, `AdaptiveEfficiencyPipeline`, and `api_service.py`:
+- Track latency (ms), token savings (%), active model tier, and VRAM estimation per request.
+- Expose `/api/v1/gateway/metrics` endpoint providing aggregate routing distribution and cumulative efficiency gains.
+
+### R3. Web Dashboard Telemetry Studio Integration
+Update `dashboard_html.py` to display real-time routing decisions and performance telemetry:
+- Live Model Selector badge showing real-time routing decision (e.g. `Auto-Routed -> qwen3:8b (245ms)`).
+- Visual routing telemetry card with latency gauges, token savings percentage, and model switch history.
+- Telemetry drawer in Agent Studio reflecting the exact classification rationale.
+
+### R4. Automated Testing & Verification
+- Comprehensive unit and integration test suite verifying router accuracy across diverse engineering scenarios (ASME calculations, Python coding, SOP lookups, image inspection).
+- Ensure 100% green execution across the full 295+ test harness with zero network egress.
+
+## Acceptance Criteria
+
+### Router & Telemetry Integrity
+- [ ] Requests are accurately auto-routed to the correct model profile based on prompt complexity and modality without requiring manual user selection.
+- [ ] Zero-LLM math queries execute with 0 token consumption in < 2ms.
+- [ ] Live routing telemetry and token accounting data synchronize with the web dashboard via REST/SSE.
+- [ ] The full test battery (`python tests/run_all_tests.py`) runs with 100% passing tests and 0 failures.

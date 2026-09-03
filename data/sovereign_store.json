@@ -37,8 +37,8 @@
         "tag": "99-TEST-DOC",
         "nominal_thickness_mm": 10.0
       },
-      "create_time": 1788418310.161962,
-      "update_time": 1788418310.161962
+      "create_time": 1788423101.108225,
+      "update_time": 1788423101.108225
     },
     "d8dd1891": {
       "data": {
@@ -1053,6 +1053,422 @@
       },
       "create_time": 1788418339.958301,
       "update_time": 1788418339.958301
+    },
+    "b264e0e8": {
+      "data": {
+        "task_id": "b264e0e8-af7a-41d6-a344-dd128eec20d1",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards.",
+        "status": "COMPLETED",
+        "docx_report": "artifacts\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "artifacts\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "1a8ce5804d0d80a759810660b5a4f7953bd9a3e135bd7d3a15099e1ba61bc645",
+        "xlsx_sha256": "70b534444be7340f07169d6a0e882a54e041b407cdfc0fdee8e94fc35f3b5c7f"
+      },
+      "create_time": 1788418697.2028859,
+      "update_time": 1788418697.2028859
+    },
+    "a67d1f42": {
+      "data": {
+        "task_id": "a67d1f42-8ae6-46c9-ae09-d62964dc2a8c",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards, calculate corrosion rate, determine remaining service life, and generate official compliance approval note.",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_vgb1hd6a\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_vgb1hd6a\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "ff657a504cbb531a5a838c013d4ef5131b62dd6c55fb851326e4dc2f3999d735",
+        "xlsx_sha256": "52d55904f25af670a994a859458934502adef98e14e18546a45c49f537685f5c"
+      },
+      "create_time": 1788418773.018518,
+      "update_time": 1788418773.018518
+    },
+    "e2b1118d": {
+      "data": {
+        "task_id": "e2b1118d-37e5-4f0a-bd6f-41a3a4078d43",
+        "query": "Analyze scan and check wall thickness compliance",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_bbh2w7c2\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_bbh2w7c2\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "f809c3573c25cf64fdfdfc63b8d805a5a5bdea0a16a16a5d196323d094fe0f9d",
+        "xlsx_sha256": "8f856b3dc6f46eca706359f0ada631c869361047f854d1cd8300501ccf66d49e"
+      },
+      "create_time": 1788418775.4788597,
+      "update_time": 1788418775.4788597
+    },
+    "d2c14b97": {
+      "data": {
+        "task_id": "d2c14b97-4f10-4131-bc6a-9974873c7b40",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards.",
+        "status": "COMPLETED",
+        "docx_report": "artifacts\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "artifacts\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "ad0cfc1c74ef355500fd9c7191f1de7120ea7edf5fdc39638a7ae900711f4d04",
+        "xlsx_sha256": "9801e67af614846c8992ac2e816a9449f8c0fcee9d25255ccc4c8482347ccd69"
+      },
+      "create_time": 1788418802.7826874,
+      "update_time": 1788418802.7826874
+    },
+    "aa0b4f92": {
+      "data": {
+        "task_id": "aa0b4f92-e8a7-4b77-a16a-0f0f9f785bbe",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards, calculate corrosion rate, determine remaining service life, and generate official compliance approval note.",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_q86zod21\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_q86zod21\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "ccd36df91d93f592e8749b46dbe5d3a871ca1a41d1763aeea886f113bd6b980d",
+        "xlsx_sha256": "eb42e9965d89f0b1d222bf6111fc9df520fda41d6bc6163c89714bfaa0091729"
+      },
+      "create_time": 1788418850.5581489,
+      "update_time": 1788418850.5581489
+    },
+    "44baa38e": {
+      "data": {
+        "task_id": "44baa38e-641d-4769-bf1d-53591ab280b8",
+        "query": "Analyze scan and check wall thickness compliance",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_2rxapzl2\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_2rxapzl2\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "8d7272a9b0f7a1efbc94fd4a78caeda241be1a586b5a5b7a4d301ecf6da7964b",
+        "xlsx_sha256": "5195abdb15b4d1a2e97014c444459506ce87aa0a7408b576d90fa03a289c39cc"
+      },
+      "create_time": 1788418851.5338988,
+      "update_time": 1788418851.5338988
+    },
+    "71577833": {
+      "data": {
+        "task_id": "71577833-e7f9-4fbb-b326-a03b730cb519",
+        "query": "Full multi-step audit workflow with SOP compliance and approval note",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_sz3fn315\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_sz3fn315\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "859b4c0bcf072f36090f92193a6718ee51d8c85b6a27c86db63821b4ad9d1eca",
+        "xlsx_sha256": "5195abdb15b4d1a2e97014c444459506ce87aa0a7408b576d90fa03a289c39cc"
+      },
+      "create_time": 1788418851.7856996,
+      "update_time": 1788418851.7856996
+    },
+    "93521161": {
+      "data": {
+        "task_id": "93521161-2a9b-47b6-b35f-ba762a53d34c",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards.",
+        "status": "COMPLETED",
+        "docx_report": "artifacts\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "artifacts\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "138b3ef116b579e34b03a83f3ad73ca92ad002ec17057b6a227828f883e6a0e9",
+        "xlsx_sha256": "0f7b2a3140ec76a70e69b94899eea9da7e9bff1b9668c35f8615b9a065b24baa"
+      },
+      "create_time": 1788419119.8736708,
+      "update_time": 1788419119.8736708
+    },
+    "0bc9505b": {
+      "data": {
+        "task_id": "0bc9505b-0999-4c72-ae40-1775f3345257",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards, calculate corrosion rate, determine remaining service life, and generate official compliance approval note.",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_bz38iam_\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_bz38iam_\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "a59b3008656c4958505e6ac941034cd42329c7a210cf206562a260b032235c6e",
+        "xlsx_sha256": "f2db211c6a9dcaf349f1de2af7ef18b19e4117aa734c2d31164f52e8ec17f77b"
+      },
+      "create_time": 1788419164.9478025,
+      "update_time": 1788419164.9478025
+    },
+    "b0d97b45": {
+      "data": {
+        "task_id": "b0d97b45-ca3d-4aec-8988-7de2c52fcf24",
+        "query": "Analyze scan and check wall thickness compliance",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_26bplfo5\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_26bplfo5\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "f8793b872734b92623542f7e4abd55c9474c010e34e21f4c02580db6b1579dfc",
+        "xlsx_sha256": "4d46ae0cfaedf7263896423dfac4adae7e579f068006f03a7507869950688774"
+      },
+      "create_time": 1788419165.834961,
+      "update_time": 1788419165.834961
+    },
+    "ad7a45d6": {
+      "data": {
+        "task_id": "ad7a45d6-7703-49e3-98c6-bb63d3f7f64f",
+        "query": "Full multi-step audit workflow with SOP compliance and approval note",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_0c1crjrr\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_0c1crjrr\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "5520b1040a81a8fb505c1d822cf7915b4eccc49f026838e8378e6999ed75e1c7",
+        "xlsx_sha256": "4d46ae0cfaedf7263896423dfac4adae7e579f068006f03a7507869950688774"
+      },
+      "create_time": 1788419165.9706228,
+      "update_time": 1788419165.9706228
+    },
+    "5c745500": {
+      "data": {
+        "task_id": "5c745500-6d54-4a00-9e9d-e9a5cec0f8e0",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards.",
+        "status": "COMPLETED",
+        "docx_report": "artifacts\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "artifacts\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "48d972051e9589aa106f6e74c57eda105ca9e8121402aad1a2d6d04848176c64",
+        "xlsx_sha256": "a3786de8068b6508f1518dc0f10711b4fee20ef351594b67d238dfc3f3ef1a33"
+      },
+      "create_time": 1788420112.9400787,
+      "update_time": 1788420112.9400787
+    },
+    "d76f717b": {
+      "data": {
+        "task_id": "d76f717b-178f-4ac6-b371-d9d5a699c619",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards, calculate corrosion rate, determine remaining service life, and generate official compliance approval note.",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_m6sbs7q9\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_m6sbs7q9\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "7620cf87557f7e0a8edea6ed9d5f96a333482caa41275f28858a19f812aa3883",
+        "xlsx_sha256": "9bdd19ec133e138ea9cb267d31a4faedc195e6dd83e9646dacd7bb9d8a7c0996"
+      },
+      "create_time": 1788420168.3456326,
+      "update_time": 1788420168.3456326
+    },
+    "3573bcbb": {
+      "data": {
+        "task_id": "3573bcbb-5a28-414f-b207-000c2d20dec5",
+        "query": "Analyze scan and check wall thickness compliance",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_0m4lewsu\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_0m4lewsu\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "16470c1968ecc3bc2bdef9f4171cf8a673c4de9cd4d0d35bc7e65d541321c6b2",
+        "xlsx_sha256": "8a84f3b58c59748ee3fd4adb8e034cb198f17ab8631718270c6bfaa02000cfa1"
+      },
+      "create_time": 1788420169.518579,
+      "update_time": 1788420169.518579
+    },
+    "241b9893": {
+      "data": {
+        "task_id": "241b9893-a8f8-4a7a-9121-eb94e3616065",
+        "query": "Full multi-step audit workflow with SOP compliance and approval note",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_t58o6q6k\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_t58o6q6k\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "79cc5cdc2f18f5002d7629a89dce3d8ba3467a1e7a7db554d48eb7a478ec19cd",
+        "xlsx_sha256": "8a84f3b58c59748ee3fd4adb8e034cb198f17ab8631718270c6bfaa02000cfa1"
+      },
+      "create_time": 1788420169.9939992,
+      "update_time": 1788420169.9939992
+    },
+    "5b8a483c": {
+      "data": {
+        "task_id": "5b8a483c-bf41-457c-a2d7-a382fbd3db56",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards.",
+        "status": "COMPLETED",
+        "docx_report": "artifacts\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "artifacts\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "824540fbf006de3fe91971b47946cb7bbeb0196e4df925d58167394a17dbdc6a",
+        "xlsx_sha256": "0ff6d535b37e118ff261a38e6c89aae2f07c6dd562060c2102dd5af40c37a5c9"
+      },
+      "create_time": 1788420271.7754185,
+      "update_time": 1788420271.7754185
+    },
+    "69e1a943": {
+      "data": {
+        "task_id": "69e1a943-0f88-4502-a39f-5a2c3656b79f",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards, calculate corrosion rate, determine remaining service life, and generate official compliance approval note.",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_th_x7a8w\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_th_x7a8w\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "26f79023fdb8eeb7a5de11c4f73637f85a3b56d2e994f312e68ed9845039bd08",
+        "xlsx_sha256": "820201db0ec4ad32afdc119a823b2b82268dc81e14e876df28fcf5dbea642717"
+      },
+      "create_time": 1788420317.8158603,
+      "update_time": 1788420317.8158603
+    },
+    "963cf9e1": {
+      "data": {
+        "task_id": "963cf9e1-4ac6-4cb9-b054-c9ef766572c4",
+        "query": "Analyze scan and check wall thickness compliance",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_uimcojgx\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_uimcojgx\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "5300fcfd0357fa8c76a9f471ec0435b6fe5e11a5056aa60d61d5adf71297dfa6",
+        "xlsx_sha256": "60b7d0a1d061b70e6c9e113e81371c5a540c4ef8f8e0906fe9ef5497a7e2fd20"
+      },
+      "create_time": 1788420318.6569135,
+      "update_time": 1788420318.6569135
+    },
+    "48ff3b57": {
+      "data": {
+        "task_id": "48ff3b57-e882-4808-b49a-b8c8aaa20a37",
+        "query": "Full multi-step audit workflow with SOP compliance and approval note",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_q8dolkxn\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_q8dolkxn\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "c2f51e6c0bee8e797899f7862c859f992dab5c6cf8e97831bc598adf9f83837b",
+        "xlsx_sha256": "60b7d0a1d061b70e6c9e113e81371c5a540c4ef8f8e0906fe9ef5497a7e2fd20"
+      },
+      "create_time": 1788420318.807421,
+      "update_time": 1788420318.807421
+    },
+    "8e75c4af": {
+      "data": {
+        "task_id": "8e75c4af-ef93-42dd-a6f0-a7dd801aaa87",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards.",
+        "status": "COMPLETED",
+        "docx_report": "artifacts\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "artifacts\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "bf34baea8074c50e44a2753edd024bf0587429b22161b7be0d4b4b42bd32551f",
+        "xlsx_sha256": "60f7c6d4e9e05bbe964025133e14ef68426b951469acc5da1d39a15524eba4fa"
+      },
+      "create_time": 1788420645.6564386,
+      "update_time": 1788420645.6564386
+    },
+    "438b59c3": {
+      "data": {
+        "task_id": "438b59c3-a47a-45b7-8e7b-cb1fc4340577",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards, calculate corrosion rate, determine remaining service life, and generate official compliance approval note.",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_jaekf3qr\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_jaekf3qr\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "4c47114334e9f5a4bc5ab757717e6e0774521ede374feac5c94ec7e171399413",
+        "xlsx_sha256": "b0ea8b328ef5d095edf412c8bf37268eb64ed14a21025c41b631a3899a133c0a"
+      },
+      "create_time": 1788420702.073391,
+      "update_time": 1788420702.073391
+    },
+    "e9ba9675": {
+      "data": {
+        "task_id": "e9ba9675-a07e-4c26-9f9a-5cd007895a7e",
+        "query": "Analyze scan and check wall thickness compliance",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_yg6fvrxs\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_yg6fvrxs\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "8bef86461cbb7595ca5dfeb64824a8c6da9649f5dbc517a6007d3cb23ffa1d72",
+        "xlsx_sha256": "4038e932337e260fb6840a4013d659b147d2f1c2a9884274189395abd6ddab4b"
+      },
+      "create_time": 1788420702.9958699,
+      "update_time": 1788420702.9958699
+    },
+    "482e1996": {
+      "data": {
+        "task_id": "482e1996-0dff-44de-87b1-178d473e2ae0",
+        "query": "Full multi-step audit workflow with SOP compliance and approval note",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_oz6prw3g\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_oz6prw3g\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "94504b46d642c37a85797b4b4a3f45a52a0a900d8173559bcc66ca7e4634d823",
+        "xlsx_sha256": "8ef477db0579f9c0a7989c1d0184e763cf26a13aff87b5abe90e011480a30875"
+      },
+      "create_time": 1788420703.240529,
+      "update_time": 1788420703.240529
+    },
+    "c7060bbd": {
+      "data": {
+        "task_id": "c7060bbd-6327-4910-9aa2-3c2161354b3a",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards.",
+        "status": "COMPLETED",
+        "docx_report": "artifacts\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "artifacts\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "dc563d302aa7559626881d6912446e7985667db44204cfc439a748217b8a95b6",
+        "xlsx_sha256": "a8aeff9a0437f816d581da57c9bda920580e50710a348820388c7eda45169879"
+      },
+      "create_time": 1788420929.8083003,
+      "update_time": 1788420929.8083003
+    },
+    "a8189b2b": {
+      "data": {
+        "task_id": "a8189b2b-689b-41c9-8196-bb431157075a",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards.",
+        "status": "COMPLETED",
+        "docx_report": "artifacts\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "artifacts\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "9415679c69fc337bd1d1fda8449d7353848592d8e41f49dc5790e610e9049628",
+        "xlsx_sha256": "9ae44571dfd35ea29f47c8b81c80cd895db8ebde5ec446e14925e1eea2cc8b1f"
+      },
+      "create_time": 1788420957.110062,
+      "update_time": 1788420957.110062
+    },
+    "ee928de3": {
+      "data": {
+        "task_id": "ee928de3-2822-4e65-b490-c8ea605251d6",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards, calculate corrosion rate, determine remaining service life, and generate official compliance approval note.",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_dxewbch2\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_dxewbch2\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "b720da4e3398d45d117bc4ac910940ccf2adb48c90cc7632acc6962811c5e69d",
+        "xlsx_sha256": "5db52b60ccbf72963fae11a357d5e246fc44a0adf8adf48c8d917295fd1095c0"
+      },
+      "create_time": 1788421013.3950853,
+      "update_time": 1788421013.3950853
+    },
+    "94c72a2e": {
+      "data": {
+        "task_id": "94c72a2e-7f9b-4272-8265-528389b94290",
+        "query": "Analyze scan and check wall thickness compliance",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_z6zelvqe\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_z6zelvqe\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "5dee4a0d4d5e3385c965749bcd4306e06ad365ef5087059d3713f8480763360e",
+        "xlsx_sha256": "a232396035143a3593286c376c331dde5a23366e346ab344a067bddb72e53166"
+      },
+      "create_time": 1788421014.6043773,
+      "update_time": 1788421014.6043773
+    },
+    "0519336b": {
+      "data": {
+        "task_id": "0519336b-5c91-48ae-8e33-2c5e3cdea968",
+        "query": "Full multi-step audit workflow with SOP compliance and approval note",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_kwq715bg\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_kwq715bg\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "d960fb90a750252ca4237d3ea423c38c9f955af7c0bf37dc6beadf0e4366f931",
+        "xlsx_sha256": "a232396035143a3593286c376c331dde5a23366e346ab344a067bddb72e53166"
+      },
+      "create_time": 1788421014.8450327,
+      "update_time": 1788421014.8450327
+    },
+    "9384888b": {
+      "data": {
+        "task_id": "9384888b-cccd-4a0c-85c6-ee681112fbe3",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards.",
+        "status": "COMPLETED",
+        "docx_report": "artifacts\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "artifacts\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "fff55c14876f449ff19245b383e778e9e5d2d860fb37e46b7bc704c56b9e713c",
+        "xlsx_sha256": "db14b426ebc06b0bda0cd7109b32697f05d3019b5a8da616ad8e04bedfd1ee47"
+      },
+      "create_time": 1788423077.49973,
+      "update_time": 1788423077.49973
+    },
+    "a4e05203": {
+      "data": {
+        "task_id": "a4e05203-f9fb-43aa-b9e2-6e659493a23a",
+        "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards, calculate corrosion rate, determine remaining service life, and generate official compliance approval note.",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_1573_3g4\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_e2e_sih_1573_3g4\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "bf0c651cc7544b8559ea16b3fb0efb025fc22d7527f0a02ae0b9da5b3e2ebe36",
+        "xlsx_sha256": "6eb9a24d52692298ab99e1a847e00f7ae9bcef6e6170eaaac2b0741be7ca49d6"
+      },
+      "create_time": 1788423132.6025863,
+      "update_time": 1788423132.6025863
+    },
+    "90d2e900": {
+      "data": {
+        "task_id": "90d2e900-96e3-4dc0-960c-28687ef0f975",
+        "query": "Analyze scan and check wall thickness compliance",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_zwm13kzf\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_zwm13kzf\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "5b7692cc891d32c9d50be209bc4576994c1008ee49bc0a57a91e70459c72ee79",
+        "xlsx_sha256": "90ba9bdb34599ac83ef85bba89b1506b752e0bce8889f1a48d105d8b4c81bdf3"
+      },
+      "create_time": 1788423133.8510287,
+      "update_time": 1788423133.8510287
+    },
+    "e8cf3679": {
+      "data": {
+        "task_id": "e8cf3679-152a-4d4c-ba1b-66b2c69eec93",
+        "query": "Full multi-step audit workflow with SOP compliance and approval note",
+        "status": "COMPLETED",
+        "docx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_yxunds9l\\SOP_Compliance_Approval_Note.docx",
+        "xlsx_report": "C:\\Users\\SHREYA~1\\AppData\\Local\\Temp\\test_pw_yxunds9l\\NDT_Audit_Workbook.xlsx",
+        "docx_sha256": "c1347c9776fdd8233e3e2d775284bea0c2897a1840ce014669315f652e9945a3",
+        "xlsx_sha256": "90ba9bdb34599ac83ef85bba89b1506b752e0bce8889f1a48d105d8b4c81bdf3"
+      },
+      "create_time": 1788423134.0498621,
+      "update_time": 1788423134.0498621
     }
   },
   "refinery_assets": {

@@ -1,0 +1,21 @@
+# Progress Tracking — explorer_p4_survey_1
+
+- **Last visited**: 2026-09-03T07:02:25Z
+- **Status**: Survey for R1 Router & Capability Classifier Completed
+- **Tasks**:
+  - [x] Create DISPATCH.md and BRIEFING.md
+  - [x] Read ORIGINAL_REQUEST.md under `## 2026-09-03T12:24:59+05:30`
+  - [x] Search & view files in `sovereign_workbench/gateway/`
+  - [x] Search & view files in `sovereign_workbench/common/`
+  - [x] Search & view files in `sovereign_workbench/efficiency/`
+  - [x] Search & view files in `sovereign_workbench/sandbox/`
+  - [x] Run baseline test suite (295/295 passed in 75.7s)
+  - [x] Synthesize findings on:
+    - Current router implementation & missing gaps
+    - Model tiers definition (`FAST_GENERAL`, `DEEP_REASONER_CODER`, `VISION`, `ZERO_LLM`)
+    - Zero-LLM Fast Path (AST math eval, regex normalization, <2ms, 0 token spend)
+    - Semantic & Keyword Intent Classification
+    - Complexity scoring (token density, syntax markers, reasoning depth)
+    - Speculative Verification & Fallback with sandbox executor
+  - [x] Draft complete 5-component handoff report (`handoff.md`)
+  - [x] Send completion message to parent

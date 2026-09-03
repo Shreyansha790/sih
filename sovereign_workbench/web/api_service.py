@@ -5,6 +5,7 @@ Exposes REST and SSE endpoints for workflows, RAG, Sandbox, Sovereignty Auditing
 
 import json
 import os
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Union
 from fastapi import FastAPI, HTTPException, Request, Response, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
@@ -353,6 +354,17 @@ def create_app() -> FastAPI:
     async def get_gateway_status():
         """Returns live status of registered local models, endpoints, and health."""
         return workflow_runner.gateway.get_gateway_status()
+
+    @app.get("/api/v1/gateway/metrics")
+    async def get_gateway_metrics():
+        """Returns aggregate routing distribution, cumulative efficiency gains, and live telemetry."""
+        return workflow_runner.gateway.get_metrics()
+
+    @app.post("/api/v1/gateway/metrics/reset")
+    async def reset_gateway_metrics():
+        """Resets gateway telemetry ring buffer and accumulators."""
+        workflow_runner.gateway.telemetry.reset()
+        return {"status": "reset", "timestamp": datetime.now(timezone.utc).isoformat()}
 
     @app.get("/api/v1/models")
     async def list_available_models():
