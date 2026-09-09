@@ -358,7 +358,12 @@ def create_app() -> FastAPI:
     @app.get("/api/v1/gateway/metrics")
     async def get_gateway_metrics():
         """Returns aggregate routing distribution, cumulative efficiency gains, and live telemetry."""
-        return workflow_runner.gateway.get_metrics()
+        metrics = workflow_runner.gateway.get_metrics()
+        if isinstance(metrics, dict):
+            eff = metrics.get("efficiency_gains", {})
+            if "total_tokens_saved" in eff and "cumulative_tokens_saved" not in metrics:
+                metrics["cumulative_tokens_saved"] = eff["total_tokens_saved"]
+        return metrics
 
     @app.post("/api/v1/gateway/metrics/reset")
     async def reset_gateway_metrics():
@@ -714,10 +719,14 @@ def create_app() -> FastAPI:
 
     @app.get("/api/v1/artifacts/{artifact_filename}")
     async def get_artifact(artifact_filename: str):
-        file_path = os.path.join("artifacts", artifact_filename)
-        if not os.path.exists(file_path):
-            raise HTTPException(status_code=404, detail="Artifact file not found.")
-        return FileResponse(file_path, filename=artifact_filename)
+        candidate_paths = [
+            os.path.join("artifacts", artifact_filename),
+            os.path.join("artifacts", "artifacts", artifact_filename),
+        ]
+        for file_path in candidate_paths:
+            if os.path.exists(file_path):
+                return FileResponse(file_path, filename=artifact_filename)
+        raise HTTPException(status_code=404, detail="Artifact file not found.")
 
     return app
 

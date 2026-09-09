@@ -109,40 +109,55 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
 
     <!-- COMMAND PALETTE MODAL (CTRL+K) -->
-    <div id="command-palette-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-start justify-center pt-28 px-4">
-        <div class="surface-panel max-w-xl w-full rounded-xl p-3 shadow-2xl border border-zinc-700 space-y-2">
+    <div id="command-palette-modal" onclick="if(event.target === this) closeCommandPalette()" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-start justify-center pt-28 px-4">
+        <div class="surface-panel max-w-xl w-full rounded-xl p-3 shadow-2xl border border-zinc-700 space-y-2" onclick="event.stopPropagation()">
             <div class="flex items-center space-x-2.5 px-3 py-2 bg-zinc-950 rounded-lg border border-zinc-800">
                 <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                <input type="text" id="palette-search-input" placeholder="Type a command or jump to feature... (Esc to dismiss)" class="w-full bg-transparent text-xs text-zinc-100 focus:outline-none">
+                <input type="text" id="palette-search-input" oninput="filterPaletteCommands(this.value)" onkeydown="handlePaletteKeydown(event)" placeholder="Type a command or jump to feature... (Esc to dismiss)" class="w-full bg-transparent text-xs text-zinc-100 focus:outline-none">
                 <kbd class="text-[10px] text-zinc-500 bg-zinc-800 px-1.5 py-0.5 rounded mono">ESC</kbd>
             </div>
-            <div class="space-y-1 text-xs">
-                <button onclick="executePaletteAction('pipe_ndt')" class="w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
+            <div id="palette-actions-list" class="space-y-1 text-xs max-h-80 overflow-y-auto">
+                <button data-action="pipe_ndt" onclick="executePaletteAction('pipe_ndt')" class="palette-action-item w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
                     <span>⚡ Run ASME B31.3 Feedwater NDT Audit Scenario</span>
                     <span class="text-[10px] text-zinc-500 mono">Workflow</span>
                 </button>
-                <button onclick="executePaletteAction('probe')" class="w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
+                <button data-action="probe" onclick="executePaletteAction('probe')" class="palette-action-item w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
                     <span>🛡️ Execute Live Socket Egress Leak Probe</span>
                     <span class="text-[10px] text-brand-emerald mono">Air-Gap</span>
                 </button>
-                <button onclick="executePaletteAction('security')" class="w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
+                <button data-action="security" onclick="executePaletteAction('security')" class="palette-action-item w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
                     <span>🔑 Open CSPRNG Password Generator &amp; Personnel Registry</span>
                     <span class="text-[10px] text-brand-500 mono">Admin</span>
                 </button>
-                <button onclick="executePaletteAction('rag')" class="w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
+                <button data-action="rag" onclick="executePaletteAction('rag')" class="palette-action-item w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
                     <span>📚 Search Hybrid Normative Document Corpus</span>
                     <span class="text-[10px] text-zinc-500 mono">RAG</span>
                 </button>
-                <button onclick="executePaletteAction('switch_admin')" class="w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
+                <button data-action="switch_admin" onclick="executePaletteAction('switch_admin')" class="palette-action-item w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
                     <span>👤 Quick Switch Persona: MRPL Admin</span>
                     <span class="text-[10px] text-amber-400 mono">Auth</span>
                 </button>
+                <button data-action="jump_artifacts" onclick="executePaletteAction('jump_artifacts')" class="palette-action-item w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
+                    <span>📑 View Industrial Artifacts &amp; Deliverables</span>
+                    <span class="text-[10px] text-zinc-500 mono">Deliverables</span>
+                </button>
+                <button data-action="jump_sovereignbase" onclick="executePaletteAction('jump_sovereignbase')" class="palette-action-item w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
+                    <span>🔥 SovereignBase BaaS Console (Firestore, Storage, Config)</span>
+                    <span class="text-[10px] text-amber-400 mono">BaaS</span>
+                </button>
+                <button data-action="jump_audit" onclick="executePaletteAction('jump_audit')" class="palette-action-item w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
+                    <span>📜 View Cryptographic Sovereignty Audit Ledger</span>
+                    <span class="text-[10px] text-brand-emerald mono">Audit</span>
+                </button>
+            </div>
+            <div id="palette-no-results" class="hidden text-center py-4 text-xs text-zinc-500">
+                No matching actions or commands found.
             </div>
         </div>
     </div>
 
     <!-- AUTHENTICATION MODAL -->
-    <div id="login-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4" style="display: none;">
+    <div id="login-modal" onclick="if(event.target === this) dismissLoginModal()" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4" style="display: none;">
         <div class="surface-panel rounded-xl p-6 max-w-sm w-full shadow-2xl border border-zinc-700 space-y-5 relative">
             <!-- Close / Dismiss Button -->
             <button type="button" onclick="dismissLoginModal()" class="absolute top-4 right-4 text-zinc-400 hover:text-zinc-200 text-sm p-1 rounded hover:bg-zinc-800 transition" title="Dismiss / Continue as Active Persona">
