@@ -1,39 +1,52 @@
-# BRIEFING — 2026-09-01T10:32:30Z
+# BRIEFING — 2026-09-03T14:27:00+05:30
 
 ## Mission
-Perform a deep technical survey and comprehensive architectural specification for Requirement R5 (Sovereignty Network Monitor & Web Workbench UI) and the 4-Tier E2E Testing & Benchmark Framework.
+Survey the backend API service (`api_service.py`) and test harness (`tests/run_all_tests.py`, `test_api_service.py`, `test_dashboard_web.py`): verify frontend endpoint contracts, execute full test harness, analyze UI contract test coverage, and confirm air-gap / egress integrity.
 
 ## 🔒 My Identity
 - Archetype: Teamwork explorer (Survey Explorer 3)
-- Roles: Technical Investigator, Systems Architect, Test Strategist
+- Roles: Technical Investigator, Systems Architect, Test Strategist, Backend API & Test Harness Explorer
 - Working directory: C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_3
-- Original parent: 6476ae1e-03e1-4cdb-ac7d-dfdde7c34b55 (orchestrator_1)
-- Milestone: Phase 0: Technical Survey & Architecture Mapping
+- Original parent: 6827d7d7-bc04-47e4-b62a-730f1feb6105
+- Milestone: Frontend & Backend Audit & Verification (2026-09-03)
 
 ## 🔒 Key Constraints
-- Read-only investigation — do NOT implement production source code in Phase 0.
-- Output comprehensive architectural analysis in `analysis.md` and handoff report in `handoff.md`.
-- Ensure zero-fluff, concrete technical specifications with code structures, API schemas, socket interception mechanisms, UI component hierarchies, and 4-Tier test matrices.
+- Read-only investigation — do NOT implement production source code.
+- Inspect all endpoints called by frontend buttons in `dashboard_html.py`.
+- Run master test harness `python tests/run_all_tests.py` and capture exact statistics.
+- Verify air-gap / egress zero-leak enforcement.
+- Keep `progress.md` updated with timestamps.
+- Output detailed finding report to `report.md` and final handoff to `handoff.md`.
 
 ## Current Parent
-- Conversation ID: 6476ae1e-03e1-4cdb-ac7d-dfdde7c34b55
-- Updated: 2026-09-01T10:32:30Z
+- Conversation ID: 6827d7d7-bc04-47e4-b62a-730f1feb6105
+- Updated: 2026-09-03T14:27:00+05:30
 
 ## Investigation State
-- **Explored paths**: `ORIGINAL_REQUEST.md`, `orchestrator_1/plan.md`, `DISPATCH.md`, local environment (Python 3.11, Node v24).
+- **Explored paths**:
+  - `sovereign_workbench/web/api_service.py` (50 endpoints mapped)
+  - `sovereign_workbench/web/dashboard_html.py` (38 fetch calls, 63 onclick handlers, 91 DOM lookups mapped)
+  - `tests/run_all_tests.py` (336 tests discovered and executed)
+  - `tests/unit/` (26 files), `tests/integration/` (13 files)
+  - `sovereign_workbench/monitor/socket_interceptor.py` & `sovereignty_auditor.py` (air-gap verification)
+  - `sovereign_workbench/orchestrator/workflow_runner.py` & `deliverable_gen.py`
 - **Key findings**:
-  1. Sovereignty Network Monitor designed with 4-layer interception: Python socket monkeypatch, OS-level connection audit, SHA-256 hash-chained event ledger, and active verification probe harness.
-  2. Web Workbench UI designed as Next.js 14 / TypeScript dashboard with 3-panel layout, dynamic 8-state machine graph, SSE real-time trace streaming, Recharts token optimization waterfall (-40% to -70%), provenance citation inspector, and Monaco/deliverable downloads.
-  3. Comprehensive 4-Tier E2E Testing Strategy designed with: Tier 1 Feature Coverage (>=5 tests/feature, 30+ tests), Tier 2 Boundary/Corner Cases (>=5 tests/feature, 30+ tests), Tier 3 Pairwise Combinatorial Matrix (16 covering array runs), Tier 4 Real-World Workload Scenarios (synthetic scan+SOP -> .docx, code synthesis with single-pass sandbox repair, batch processing).
-  4. Quantitative benchmark suite formulated for token reduction (>=40%), zero-LLM avoidance (100%), single-pass repair (>=90%), and zero external network leaks (0).
-- **Unexplored areas**: None. Phase 0 survey complete.
+  1. Master test harness passes 100% (336/336 tests, 0 failures, 72.73s).
+  2. Deliverable download bug: `GET /api/v1/artifacts/{filename}` returns 404 because `workflow_runner` nests deliverables inside `artifacts/artifacts/`.
+  3. Missing JS functions: `loadArtifactsList()` and `loadAuditLedger()` are called in `switchView` but undefined in JS (`ReferenceError`).
+  4. CSS Display Conflict: `el.style.display = 'block'` overrides Tailwind `grid` on `#sbase-content-firestore` and `#sbase-content-storage`, collapsing 12-col grids.
+  5. Test coverage gap: `test_api_service.py` and `test_dashboard_web.py` do not exist; only 5 basic web tests exist in `test_fastapi_backend.py`.
+  6. Air-Gap Integrity: 100% zero-egress verified; active probe to `8.8.8.8:53` blocked in 26.91ms.
+- **Unexplored areas**: None. Phase complete.
 
 ## Key Decisions Made
-- Selected Next.js 14 App Router + FastAPI SSE streaming contract for real-time trace delivery.
-- Adopted SHA-256 hash-chaining for tamper-resistant audit logs.
-- Formulated formal CP/BVA 4-Tier testing matrices with explicit test IDs and automated assertions.
+- Formulated comprehensive UI contract test matrix (`test_all_ui_endpoints.py`) covering all 38 frontend button fetch operations.
+- Isolated exact path nesting bug causing 404 on `.docx` and `.xlsx` downloads.
+- Identified fix for CSS grid/flex display conflicts using `style.display = ''`.
 
 ## Artifact Index
-- `analysis.md` — Comprehensive architectural specification for R5 and E2E Testing Strategy.
-- `handoff.md` — 5-Component handoff report for parent orchestrator.
-- `progress.md` — Complete progress and heartbeat log.
+- `report.md` — Detailed technical finding report (24 KB).
+- `handoff.md` — 5-Component handoff report (10 KB).
+- `progress.md` — Complete heartbeat and progress log.
+- `DISPATCH.md` — Dispatch log.
+- `test_all_ui_endpoints.py` — Complete programmatic contract verification script.

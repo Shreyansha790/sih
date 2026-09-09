@@ -1,50 +1,54 @@
-# BRIEFING — 2026-09-01T11:09:50Z
+# BRIEFING — 2026-09-03T08:56:00Z
 
 ## Mission
-Investigate Sovereign AI Workbench repository: full codebase structure, existing modules, tests/health, code execution/sandbox, repair/diagnostic, doc generation (.docx/.xlsx), chunk provenance, and document in survey_codebase.md and handoff.md.
+Investigate and audit frontend navigation, persona switching, RBAC clearance state, access/security console, and command palette in sovereign_workbench/web/dashboard_html.py.
 
 ## 🔒 My Identity
 - Archetype: explorer
-- Roles: Codebase & Test Explorer
+- Roles: Frontend Navigation & Modal Explorer
 - Working directory: C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_1
-- Original parent: 2abfcf5a-acc0-4154-9fa1-54f20ef51780
-- Milestone: codebase_and_test_survey
+- Original parent: 6827d7d7-bc04-47e4-b62a-730f1feb6105
+- Milestone: Investigation & Survey
 
 ## 🔒 Key Constraints
-- Read-only investigation — do NOT modify project source code (only write to .agents/explorer_survey_1/)
-- Must provide exact file paths, line numbers, and evidence chains.
+- Read-only investigation — do NOT implement code changes in the target project
+- Focus exclusively on:
+  1. Side Panel Navigation (switchView, breadcrumb, active tab styling, sidebar indicators, Tailwind conflicts)
+  2. Sidebar & Modal Persona Switching (pills, selectPersona, showLoginModal, dismissLoginModal, RBAC reactive clearance, administrative unlock without reload, null safety)
+  3. Access & Security Console (admin password generator, search/filter, 1-click copy, reset, role creation/deletion, button handlers)
+  4. Command Palette Ctrl+K (shortcuts, input focus, quick actions, scenario jump, air-gap egress probe, focus trap, event isolation)
+  5. Defensive DOM & Event Isolation (null safety of getElementById, querySelector, addEventListener, duplicate IDs, missing elements)
 
 ## Current Parent
-- Conversation ID: 2abfcf5a-acc0-4154-9fa1-54f20ef51780
-- Updated: not yet
+- Conversation ID: 6827d7d7-bc04-47e4-b62a-730f1feb6105
+- Updated: 2026-09-03T08:56:00Z
 
 ## Investigation State
 - **Explored paths**:
-  - `ORIGINAL_REQUEST.md`, `PROJECT.md`, `TEST_INFRA.md`
-  - `sovereign_workbench/common/` (`schemas.py`, `errors.py`, `logger.py`)
-  - `sovereign_workbench/efficiency/` (`accounting.py`, `compressor.py`, `context_pruner.py`, `optimizer_pipeline.py`, `semantic_dedup.py`, `zero_llm_engine.py`)
-  - `sovereign_workbench/gateway/` (`gateway_service.py`, `local_providers.py`, `mock_provider.py`, `provider_base.py`, `router.py`)
-  - `sovereign_workbench/monitor/` (`socket_interceptor.py`, `sovereignty_auditor.py`)
-  - `sovereign_workbench/orchestrator/` (`safeguards.py`, `state_machine.py`, `workflow_runner.py`)
-  - `sovereign_workbench/rag/` (`chunking.py`, `hybrid_retriever.py`, `multimodal_parser.py`, `provenance.py`, `synthetic_industrial_data.py`, `tag_normalizer.py`)
-  - `sovereign_workbench/sandbox/` (`ast_security.py`, `deliverable_gen.py`, `executor.py`, `repair_loop.py`)
-  - `sovereign_workbench/web/` (`api_service.py`, `dashboard_html.py`)
-  - `tests/` (`run_all_tests.py`, 21 unit test files, 9 integration test files)
+  - `sovereign_workbench/web/dashboard_html.py` (all 2,933 lines surveyed)
+  - `sovereign_workbench/web/api_service.py` (auth, RAG, deliverables, sovereignty, and sovereignbase endpoints)
+  - `sovereign_workbench/auth/user_store.py` (refinery accounts, PBKDF2 authentication, role registry)
+  - `sovereign_workbench/auth/auth_service.py` (token generation and validation)
+  - Full test suite: 336/336 tests passed (100% green)
 - **Key findings**:
-  - Test suite has 190 tests across 30 files; passes 100% green in ~10.43s.
-  - Zero-egress socket interceptor verified active.
-  - Deliverables generator produces valid ECMA-376 OpenXML `.docx` Approval Notes and multi-sheet `.xlsx` workbooks with SHA-256 `.meta.json` sidecars.
-  - Sandbox executor has AST visitor blocking prohibited imports, dynamic calls, and OS syscalls.
-  - Single-pass automated repair fixes 5 major runtime/syntax bug categories.
-- **Unexplored areas**: None within the scope of codebase and test survey.
+  1. Undefined functions `loadArtifactsList()` and `loadAuditLedger()` called in `switchView` (lines 1304, 1308), causing console `ReferenceError`.
+  2. Nav button CSS class clobbering in `switchView()` strips `justify-between` from `SovereignBase` and `Access & Security` buttons, corrupting badge layout.
+  3. Command Palette class toggle desynchronization: `Escape` adds `hidden` but does not remove `flex`, causing subsequent `Ctrl+K` to remove `flex`.
+  4. Command Palette search input `#palette-search-input` is inert (0 listeners, no live filtering).
+  5. Masked password copying (`••••••••`) silently returns without user guidance.
+  6. Password slider `oninput` triggers un-debounced HTTP requests to `/api/v1/auth/generate-password`.
+  7. Logout action fails to clear user profile details from the sidebar.
+  8. 60 chained unguarded `document.getElementById` property lookups present across script.
+- **Unexplored areas**: None within assigned survey scope.
 
 ## Key Decisions Made
-- Executed and validated full test suite via `python tests/run_all_tests.py`.
-- Formulated comprehensive architectural and test analysis in `survey_codebase.md`.
+- Completed full audit across all 5 assigned areas.
+- Generated concrete code remediation snippets for implementation team in `report.md`.
+- Produced 5-component hard handoff in `handoff.md`.
 
 ## Artifact Index
-- `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_1\DISPATCH.md` — Dispatch log
-- `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_1\BRIEFING.md` — Situational awareness
-- `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_1\progress.md` — Progress heartbeat
-- `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_1\survey_codebase.md` — Comprehensive survey report
-- `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih\.agents\explorer_survey_1\handoff.md` — 5-component handoff report
+- DISPATCH.md — Initial dispatch instructions
+- BRIEFING.md — Persistent working memory
+- progress.md — Liveness heartbeat (Status: Completed)
+- report.md — Exhaustive findings, line numbers, and proposed code patches
+- handoff.md — Formal 5-component hard handoff report

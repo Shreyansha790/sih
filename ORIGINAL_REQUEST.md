@@ -160,3 +160,41 @@ Update `dashboard_html.py` to display real-time routing decisions and performanc
 - [ ] Zero-LLM math queries execute with 0 token consumption in < 2ms.
 - [ ] Live routing telemetry and token accounting data synchronize with the web dashboard via REST/SSE.
 - [ ] The full test battery (`python tests/run_all_tests.py`) runs with 100% passing tests and 0 failures.
+
+## 2026-09-03T08:44:43Z
+
+Perform a comprehensive frontend code review across all interactive elements, buttons, event listeners, view switchers, tabs, and modals in `sovereign_workbench/web/dashboard_html.py` and `api_service.py`, identifying and repairing any faulty or buggy button behaviors, and verifying end-to-end responsiveness with zero regressions.
+
+Working directory: `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih`
+Integrity mode: demo
+
+## Requirements
+
+### R1. Comprehensive UI Event & Button Audit
+Review and verify every interactive element and button handler in `dashboard_html.py`:
+- **Side Panel Navigation**: `switchView('studio')`, `switchView('rag')`, `switchView('sovereignbase')`, `switchView('artifacts')`, `switchView('security')`, `switchView('audit')`.
+- **Sidebar & Modal Persona Switching**: `[Eng]`, `[Admin]`, `[Audit]`, `selectPersona()`, `showLoginModal()`, `dismissLoginModal()`.
+- **Agent Studio Controls**: Scenario presets (`loadScenario`), Target Model selector, `Execute Pipeline` (`executeWorkflow`), Telemetry Drawer toggles.
+- **Studio Sub-Tabs**: `Live Telemetry`, `Deliverable Output`, `Citations Grounding`, `Token Efficiency`.
+- **SovereignBase BaaS Console**: `switchSovereignBaseTab` (`firestore`, `storage`, `config`), Document CRUD (`Save`, `Clone`, `Rename`, `Delete`), Collection CRUD, Blob upload/download/delete, and Remote Config toggle/edit/add/delete.
+- **Access & Security Console**: Admin password generator, Personnel search/filter, 1-click password copy, Password reset, and Dynamic Role creation/deletion.
+- **RAG & Artifacts Controls**: Normative document filters, direct search, and deliverable download/preview buttons.
+- **Command Palette (`Ctrl+K`)**: Quick actions, scenario jump, and air-gap egress probe.
+
+### R2. Defensive DOM Manipulation & Event Isolation
+- Ensure all DOM lookups are null-safe with fallback error handling.
+- Eliminate any CSS class or specificity conflicts between Tailwind display utilities (`flex`, `hidden`, `block`) and element inline styles.
+- Provide clear visual user feedback (active highlights, focus states, and toast notifications) for every user interaction.
+
+### R3. Automated Regression & Contract Verification
+- Validate all backend REST endpoints in `api_service.py` connected to UI button actions.
+- Ensure 100% green execution across the entire test harness (`python tests/run_all_tests.py`) with zero egress leaks.
+
+## Acceptance Criteria
+
+### UI Reliability & Interaction Integrity
+- [ ] Every button on the dashboard responds immediately without console errors or UI stalls.
+- [ ] Side panel navigation transitions smoothly across all 6 views with correct breadcrumbs and sub-view initialization.
+- [ ] Persona switching immediately updates RBAC security clearance and unlocks administrative cards without requiring page reloads.
+- [ ] SovereignBase NoSQL, Storage, and Remote Config actions correctly persist and update data in real time.
+- [ ] All 336+ automated tests pass with 0 errors and 0 failures.

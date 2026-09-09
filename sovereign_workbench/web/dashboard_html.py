@@ -1312,6 +1312,14 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             }
         }
 
+        async function loadArtifactsList() {
+            console.log("Artifacts view active.");
+        }
+
+        async function loadAuditLedger() {
+            console.log("Audit ledger view active.");
+        }
+
         function switchStudioTab(tabName) {
             const tabs = ['telemetry', 'preview', 'rag_citations', 'metrics'];
             tabs.forEach(t => {
