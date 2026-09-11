@@ -54,6 +54,11 @@ ALLOWED_MATH_FUNCS: Dict[str, Callable[..., Any]] = {
     "average": lambda lst: sum(lst) / len(lst) if lst else 0.0,
 }
 
+ALLOWED_MATH_CONSTANTS: Dict[str, float] = {
+    "pi": math.pi,
+    "e": math.e,
+}
+
 
 def _safe_eval_ast_node(node: ast.AST) -> Any:
     """Recursively evaluates safe mathematical AST nodes."""
@@ -96,6 +101,12 @@ def _safe_eval_ast_node(node: ast.AST) -> Any:
             args = [_safe_eval_ast_node(arg) for arg in node.args]
             return ALLOWED_MATH_FUNCS[func_name](*args)
         raise ZeroLLMEvaluationError(f"Disallowed complex function call: {type(node.func)}")
+
+    if isinstance(node, ast.Name):
+        nid = node.id.lower()
+        if nid in ALLOWED_MATH_CONSTANTS:
+            return ALLOWED_MATH_CONSTANTS[nid]
+        raise ZeroLLMEvaluationError(f"Disallowed identifier in safe math: '{node.id}'")
 
     raise ZeroLLMEvaluationError(f"Disallowed AST node: {type(node).__name__}")
 
@@ -238,11 +249,35 @@ class ZeroLLMEngine:
         p = prompt.strip()
         if "|" in p:
             return False
+        # Clean leading negative code directive
+        p_clean = re.sub(
+            r"^(?:do\s*not|don't|no|without|never)\s+(?:need\s+to\s+)?(?:(?:write|writing|generate|generating|create|creating)\s+)?(?:any\s+)?(?:code|python|script|program|software)[\s,;:.]*",
+            "",
+            p,
+            flags=re.IGNORECASE | re.DOTALL,
+        ).strip()
         for pat in self.MATH_PROMPT_PATTERNS:
-            if re.match(pat, p, re.IGNORECASE | re.DOTALL):
+            if re.match(pat, p_clean, re.IGNORECASE | re.DOTALL):
                 return True
-        # Direct pure arithmetic string like "450 * 1.18 + 25.5"
-        if re.match(r"^[\d\.\s\+\-\*\/\(\)\^\%]+$", p) and any(op in p for op in "+-*/^%"):
+        # Direct pure arithmetic string like "450 * 1.18 + 25.5" or "100 × 50"
+        p_norm = (
+            p_clean.replace("×", "*")
+            .replace("÷", "/")
+            .replace("−", "-")
+            .replace("–", "-")
+            .replace("—", "-")
+            .replace("·", "*")
+            .replace("²", "**2")
+            .replace("³", "**3")
+            .replace("^", "**")
+            .replace("π", "pi")
+        )
+        p_norm = re.sub(r"√\s*(\d+(?:\.\d+)?)", r"sqrt(\1)", p_norm)
+        p_norm = re.sub(r"√\s*(\([^\)]+\))", r"sqrt\1", p_norm)
+        # Check percentage pattern like "15% of 200" or "what is 20% of 1500"
+        if re.search(r"\b\d+(?:\.\d+)?\s*(?:%|percent)\s+of\s+\d+(?:\.\d+)?", p_clean, re.IGNORECASE):
+            return True
+        if re.match(r"^[\d\.\s\+\-\*\/\(\)\^\%]+$", p_norm) and any(op in p_norm for op in "+-*/^%"):
             return True
         return False
 
@@ -254,15 +289,67 @@ class ZeroLLMEngine:
         return False
 
     def _eval_math(self, prompt: str) -> DeterministicResult:
-        expr_str = prompt
+        expr_str = (
+            prompt.strip()
+            .lstrip("\ufeff")
+            .replace("\u200b", "")
+            .replace("\u200c", "")
+            .replace("\u200d", "")
+            .replace("\x00", "")
+            .replace("\u00a0", " ")
+        )
         for pat in [
             r"^(?:calculate|compute|evaluate|what is|find the value of)\s*[:]?\s*",
             r"\?$",
         ]:
             expr_str = re.sub(pat, "", expr_str, flags=re.IGNORECASE | re.DOTALL).strip()
 
-        # Replace standard math symbols (e.g. ^ to **)
-        expr_str = expr_str.replace("^", "**")
+        # Strip negative code directive if prepended
+        expr_str = re.sub(
+            r"^(?:do\s*not|don't|no|without|never)\s+(?:need\s+to\s+)?(?:(?:write|writing|generate|generating|create|creating)\s+)?(?:any\s+)?(?:code|python|script|program|software)[\s,;:.]*",
+            "",
+            expr_str,
+            flags=re.IGNORECASE | re.DOTALL,
+        ).strip()
+        for pat in [
+            r"^(?:calculate|compute|evaluate|what is|find the value of)\s*[:]?\s*",
+            r"\?$",
+        ]:
+            expr_str = re.sub(pat, "", expr_str, flags=re.IGNORECASE | re.DOTALL).strip()
+
+        # Check percentage calculation: e.g. "15% of 200", "what is 20% of 1500"
+        pct_match = re.search(
+            r"(?:(?:calculate|compute|what is|find)\s+)?(\d+(?:\.\d+)?)\s*(?:%|percent)\s+of\s+(\d+(?:\.\d+)?)",
+            expr_str,
+            re.IGNORECASE,
+        )
+        if pct_match:
+            pct_val = float(pct_match.group(1))
+            base_val = float(pct_match.group(2))
+            res_val = (pct_val / 100.0) * base_val
+            formatted = str(int(res_val)) if res_val.is_integer() else f"{res_val:.6g}"
+            return DeterministicResult(
+                handled=True,
+                result_value=res_val,
+                result_str=formatted,
+                method="safe_percentage_math",
+            )
+
+        # Replace standard & unicode math symbols
+        expr_str = (
+            expr_str.replace("×", "*")
+            .replace("÷", "/")
+            .replace("−", "-")
+            .replace("–", "-")
+            .replace("—", "-")
+            .replace("·", "*")
+            .replace("²", "**2")
+            .replace("³", "**3")
+            .replace("^", "**")
+            .replace("π", "pi")
+        )
+        expr_str = re.sub(r"√\s*(\d+(?:\.\d+)?)", r"sqrt(\1)", expr_str)
+        expr_str = re.sub(r"√\s*(\([^\)]+\))", r"sqrt\1", expr_str)
 
         try:
             parsed = ast.parse(expr_str, mode="eval")

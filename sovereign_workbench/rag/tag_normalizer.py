@@ -79,6 +79,7 @@ class RefineryTagNormalizer:
         "CKV": EquipmentCategory.VALVE_CHECK,
         "GV": EquipmentCategory.VALVE_GATE,
         "GLV": EquipmentCategory.VALVE_GLOBE,
+        "CV": EquipmentCategory.VALVE_CONTROL,
         "FCV": EquipmentCategory.VALVE_CONTROL,
         "PCV": EquipmentCategory.VALVE_CONTROL,
         "TCV": EquipmentCategory.VALVE_CONTROL,
@@ -154,6 +155,7 @@ class RefineryTagNormalizer:
         "P-101": "Reflux Pump P-101",
         "P-101A": "Reflux Pump P-101A",
         "P-101B": "Reflux Pump P-101B",
+        "TK-501": "Atmospheric Crude Storage Tank TK-501",
         "PMP-702-HX": "Boiler Feedwater Pipe Spool PMP-702-HX",
         "ESD-XV-204": "Emergency Fuel Gas Shutdown Valve ESD-XV-204",
         "XV-204": "Emergency Shutdown Valve XV-204",
@@ -161,9 +163,12 @@ class RefineryTagNormalizer:
         "FT-101": "Crude Feed Flow Transmitter FT-101",
         "FIC-101": "Crude Feed Flow Controller FIC-101",
         "FCV-101": "Crude Feed Flow Control Valve FCV-101",
+        "FV-101": "Feed Flow Control Valve FV-101",
         "PT-201": "Reflux Drum Pressure Transmitter PT-201",
+        "PT-302": "Overhead Discharge Pressure Transmitter PT-302",
         "PIC-201": "Reflux Drum Pressure Controller PIC-201",
         "PCV-201": "Reflux Drum Vapor Pressure Control Valve PCV-201",
+        "CV-204": "Hydrocarbon Flow Control Valve CV-204",
         "LT-102": "Reflux Drum Level Transmitter LT-102",
         "LIC-102": "Reflux Drum Level Controller LIC-102",
         "LCV-102": "Distillate Product Level Control Valve LCV-102",
@@ -178,7 +183,7 @@ class RefineryTagNormalizer:
             r"""
             (?<![a-zA-Z0-9])
             (?:(?P<unit>(?:CDU-\d{2}|UNIT-\d{2}|\d{2}|U-\d{2,3}))[-_ ]+)? # Unit Prefix
-            (?P<prefix>ESD[-_]XV|ESD[-_]SDV|PSV|PRV|TSV|MOV|GOV|FCV|PCV|TCV|LCV|FIC|PIC|TIC|LIC|AIC|FT|PT|TT|LT|AT|ZT|HV|BV|NRV|CKV|GV|GLV|CMP|COMP|HEX|DRUM|SEP|PMP|FURN|REACT|FLR|TK|FB|ST|SP|STR|FLT|K|V|E|C|P|F|R|T|D|H|B) # Prefix
+            (?P<prefix>ESD[-_]XV|ESD[-_]SDV|PSV|PRV|TSV|MOV|GOV|FCV|PCV|TCV|LCV|FIC|PIC|TIC|LIC|AIC|FT|PT|TT|LT|AT|ZT|HV|BV|NRV|CKV|GV|GLV|CV|FV|PV|TV|LV|CMP|COMP|HEX|DRUM|SEP|PMP|FURN|REACT|FLR|TK|FB|ST|SP|STR|FLT|K|V|E|C|P|F|R|T|D|H|B) # Prefix
             [-_ ]*
             (?P<num>[0-9OISBZolsb|]{2,5}) # Numbers (potentially OCR degraded)
             (?:[-_ ]*(?P<suffix>[A-Za-z]))? # Suffix Train
@@ -426,6 +431,10 @@ class RefineryTagNormalizer:
             if norm.canonical_tag and norm.canonical_tag not in found_tags:
                 found_tags[norm.canonical_tag] = norm
         return list(found_tags.values())
+
+    def extract_tags_from_text(self, text: str) -> List[NormalizedEquipmentTag]:
+        """Alias for extract_tags."""
+        return self.extract_tags(text)
 
     def expand_query(self, query: str) -> str:
         """

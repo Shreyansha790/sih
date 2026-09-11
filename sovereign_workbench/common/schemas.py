@@ -876,3 +876,84 @@ class TagNormalizationResponse(BaseModel):
     unresolved_tags: List[str] = Field(default_factory=list)
 
 
+# ============================================================================
+# VISION & P&ID MULTIMODAL ANALYSIS SCHEMAS
+# ============================================================================
+
+class DetectedEquipmentTag(BaseModel):
+    """Structured extraction of an ISA-5.1 equipment tag with coordinates and risk."""
+    tag: str
+    canonical_tag: str
+    equipment_type: str = "INSTRUMENT"
+    category: str = "INSTRUMENT"
+    raw_label: str = ""
+    description: str = ""
+    bounding_box: PIDBoundingBox
+    bbox_normalized: List[float] = Field(default_factory=list, description="[ymin, xmin, ymax, xmax] on [0, 1000]")
+    bbox_unit_normalized: List[float] = Field(default_factory=list, description="[ymin, xmin, ymax, xmax] on [0, 1]")
+    confidence: float = Field(default=0.96, ge=0.0, le=1.0)
+    operational_risk: str = "MEDIUM"  # CRITICAL, HIGH, MEDIUM, LOW
+    line_spec: Optional[str] = None
+    design_pressure_bar: Optional[float] = None
+    pipe_schedule: Optional[str] = None
+    attributes: Dict[str, Any] = Field(default_factory=dict)
+    # Cross-referencing fields:
+    inspection_status: str = "CURRENT"  # CURRENT, OVERDUE, MISSING, CONDITIONAL
+    last_inspection_date: Optional[str] = None
+    ndt_audit_overdue: bool = False
+    missing_inspection_record: bool = False
+    asme_compliance_notes: List[str] = Field(default_factory=list)
+    rag_citations: List[Dict[str, Any]] = Field(default_factory=list)
+    sovereign_store_asset: Optional[Dict[str, Any]] = None
+
+
+class DetectedLineSpec(BaseModel):
+    """Process piping or instrument signal specification line."""
+    line_id: str
+    line_tag: str
+    from_tag: Optional[str] = None
+    to_tag: Optional[str] = None
+    nominal_size_inch: Optional[float] = None
+    pipe_schedule: Optional[str] = "Sch 40"
+    design_pressure_bar: Optional[float] = None
+    fluid_service: Optional[str] = None
+    piping_spec: Optional[str] = None
+    flow_direction: str = "FORWARD"
+    flow_arrow: bool = True
+    asme_code: str = "ASME B31.3"
+    bounding_box: Optional[PIDBoundingBox] = None
+
+
+class SafetyReliefDevice(BaseModel):
+    """Safety pressure relief valve or emergency shutdown valve device."""
+    tag: str
+    device_type: str  # e.g., "Pressure Safety Relief Valve", "Emergency Shutdown Valve"
+    set_pressure_bar: Optional[float] = None
+    destination: Optional[str] = None
+    risk_rating: str = "CRITICAL"
+    compliance_status: str = "COMPLIANT"
+    bounding_box: Optional[PIDBoundingBox] = None
+
+
+class PIDAnalysisResult(BaseModel):
+    """Complete structured response schema for P&ID Vision Analysis."""
+    drawing_id: str
+    drawing_title: str = "Atmospheric Crude Distillation & Storage Schematic"
+    facility: str = "MRPL Refinery - Mangalore"
+    area_unit: str = "Unit 10 - Crude Distillation (CDU-02)"
+    image_width: int = 1000
+    image_height: int = 1000
+    total_tags_detected: int = 0
+    tags: List[DetectedEquipmentTag] = Field(default_factory=list)
+    detected_tags: List[DetectedEquipmentTag] = Field(default_factory=list)
+    lines: List[DetectedLineSpec] = Field(default_factory=list)
+    safety_relief_devices: List[SafetyReliefDevice] = Field(default_factory=list)
+    severity_warnings: List[str] = Field(default_factory=list)
+    rag_cross_references: List[Dict[str, Any]] = Field(default_factory=list)
+    svg_overlay: Optional[str] = None
+    sample_schematic_base64: Optional[str] = None
+    execution_mode: str = "OFFLINE_AIR_GAPPED"
+    processing_time_ms: float = 0.0
+
+
+

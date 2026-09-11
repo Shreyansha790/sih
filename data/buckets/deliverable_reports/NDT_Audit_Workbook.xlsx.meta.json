@@ -1,12 +1,12 @@
 {
   "name": "NDT_Audit_Workbook.xlsx",
   "bucket": "deliverable_reports",
-  "size_bytes": 7637,
+  "size_bytes": 7636,
   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "sha256_hash": "db2c8cd1eedf8b32b0b89066be0df7cc5eb04fa54c03a5680e92b81ad890a7ac",
-  "created_time": 1789109023.2008438,
+  "sha256_hash": "8330a038382ec6539c65496e01fd0eff2912c1854e8f4ca9de15991f00a74088",
+  "created_time": 1789131686.7463424,
   "custom_metadata": {
-    "task_id": "ab5a4733-3a33-4217-b5be-78d531d458c5",
+    "task_id": "0e306db9-83e1-4ac7-997c-a5dd024f7174",
     "type": "xlsx_audit_workbook"
   }
 }

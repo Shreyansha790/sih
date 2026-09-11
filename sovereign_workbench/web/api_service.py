@@ -111,6 +111,7 @@ class RoutePreviewRequest(BaseModel):
     query: str
     task_type: Optional[TaskType] = None
     has_images: bool = False
+    profile: Optional[ModelProfile] = None
 
 
 class WorkflowExecuteRequest(BaseModel):
@@ -394,20 +395,27 @@ def create_app() -> FastAPI:
         if req.has_images:
             messages[0].images = [ImagePayload(mime_type="image/png", file_path="preview.png")]
 
+        target_profile = req.profile if req.profile and req.profile != ModelProfile.AUTO else ModelProfile.AUTO
         g_req = GatewayRequest(
             messages=messages,
-            profile=ModelProfile.AUTO,
+            profile=target_profile,
             task_type=req.task_type,
+            metadata={"has_images": req.has_images},
         )
         decision = workflow_runner.gateway.router.route(g_req)
+
+        expected_savings_pct = getattr(decision, "expected_token_savings_pct", 0.0)
+        recommended_model = getattr(decision, "recommended_model_name", "qwen3:8b")
 
         return {
             "query": req.query,
             "selected_profile": decision.selected_profile.value,
+            "model_name": recommended_model,
             "intent_type": decision.intent.intent_type.value,
             "confidence": decision.intent.confidence,
             "rationale": decision.intent.rationale,
             "detected_markers": decision.intent.detected_markers,
+            "detected_domain_markers": decision.intent.detected_markers,
             "complexity": {
                 "token_density": decision.complexity.token_density,
                 "code_syntax_markers": decision.complexity.code_syntax_markers,
@@ -415,12 +423,28 @@ def create_app() -> FastAPI:
                 "composite_score": decision.complexity.composite_score,
                 "is_high_complexity": decision.complexity.is_high_complexity,
                 "is_speculative_candidate": decision.complexity.is_speculative_candidate,
+                "arithmetic_density": getattr(decision.complexity, "arithmetic_density", 0.0),
+                "token_count": getattr(decision.complexity, "token_count", len(req.query.split())),
+                "has_multimodal_attachments": getattr(decision.complexity, "has_multimodal_attachments", req.has_images),
             },
             "is_zero_llm": decision.is_zero_llm,
             "estimated_latency_ms": decision.estimated_latency_ms,
             "estimated_vram_gb": decision.estimated_vram_gb,
+            "expected_token_savings": f"{expected_savings_pct:.1f}%",
+            "expected_token_savings_pct": expected_savings_pct,
             "speculative_candidate": decision.speculative_candidate,
         }
+
+    @app.get("/api/v1/gateway/route-preview")
+    async def preview_model_route_get(
+        query: str = "",
+        task_type: Optional[TaskType] = None,
+        has_images: bool = False,
+        profile: Optional[ModelProfile] = None,
+    ):
+        """GET query support for previewing autonomous model routing decision."""
+        req = RoutePreviewRequest(query=query, task_type=task_type, has_images=has_images, profile=profile)
+        return await preview_model_route(req)
 
     # 3. Sovereignty Monitor Endpoints
     @app.get("/api/v1/sovereignty/status", response_model=SovereigntyStatusResponse)
@@ -444,13 +468,30 @@ def create_app() -> FastAPI:
     async def execute_workflow(req: WorkflowExecuteRequest):
         try:
             # Route request to determine optimal model if AUTO
+            has_images = bool(req.attached_scans)
+            messages = [GatewayMessage(role=MessageRole.USER, content=req.query)]
+            if has_images:
+                messages[0].images = [
+                    ImagePayload(
+                        mime_type=s.get("mime_type", "image/png"),
+                        file_path=s.get("filename", s.get("file_path", "scan.png")),
+                    )
+                    for s in (req.attached_scans or [])
+                ]
+
             g_req = GatewayRequest(
-                messages=[GatewayMessage(role=MessageRole.USER, content=req.query)],
+                messages=messages,
                 profile=req.profile or ModelProfile.AUTO,
                 task_type=req.task_type,
+                metadata={"has_images": has_images},
             )
             decision = workflow_runner.gateway.router.route(g_req)
             effective_profile = decision.selected_profile if req.profile == ModelProfile.AUTO else req.profile
+
+            logger.info(
+                f"ROUTER DECISION: Selected profile [{effective_profile.value}] for query: '{req.query[:60]}...'. "
+                f"Rationale: {decision.intent.rationale} (is_zero_llm: {decision.is_zero_llm})"
+            )
 
             ctx = workflow_runner.run_workflow(
                 query=req.query,
@@ -468,12 +509,16 @@ def create_app() -> FastAPI:
                 "total_tokens_saved": ctx.total_tokens_saved,
                 "routing_decision": {
                     "selected_profile": decision.selected_profile.value,
+                    "model_name": getattr(decision, "recommended_model_name", "qwen3:8b"),
                     "intent_type": decision.intent.intent_type.value,
                     "confidence": decision.intent.confidence,
                     "rationale": decision.intent.rationale,
+                    "detected_markers": decision.intent.detected_markers,
+                    "detected_domain_markers": decision.intent.detected_markers,
                     "is_zero_llm": decision.is_zero_llm,
                     "estimated_latency_ms": decision.estimated_latency_ms,
                     "estimated_vram_gb": decision.estimated_vram_gb,
+                    "expected_token_savings_pct": getattr(decision, "expected_token_savings_pct", 0.0),
                 },
                 "execution_artifacts": ctx.execution_artifacts,
                 "review_verdicts": ctx.review_verdicts,
@@ -773,6 +818,78 @@ def create_app() -> FastAPI:
         if not os.path.exists(file_path):
             raise HTTPException(status_code=404, detail="Artifact file not found.")
         return FileResponse(file_path, filename=artifact_filename)
+
+    # --- 9. Multimodal P&ID Vision & Schematic Analysis Endpoints ---
+    from sovereign_workbench.vision.pid_analyzer import get_pid_analyzer, PIDAnalysisResult
+
+    vision_analyzer = get_pid_analyzer()
+
+    @app.post("/api/v1/vision/analyze-pid", response_model=PIDAnalysisResult)
+    async def analyze_pid_endpoint(request: Request):
+        content_type = request.headers.get("content-type", "")
+        drawing_id = None
+        drawing_title = None
+        input_data = ""
+
+        filename = None
+        if "multipart/form-data" in content_type:
+            form = await request.form()
+            try:
+                drawing_id = form.get("drawing_id")
+                drawing_title = form.get("drawing_title")
+                file_item = form.get("file")
+                if file_item is not None and hasattr(file_item, "read"):
+                    input_data = await file_item.read()
+                    filename = getattr(file_item, "filename", None)
+                    if hasattr(file_item, "close"):
+                        await file_item.close()
+                elif "image_base64" in form:
+                    input_data = str(form["image_base64"])
+                if not filename and "filename" in form:
+                    filename = str(form["filename"])
+            finally:
+                if hasattr(form, "close"):
+                    await form.close()
+        else:
+            try:
+                body = await request.json()
+                if isinstance(body, dict):
+                    input_data = (
+                        body.get("image_base64")
+                        or body.get("image")
+                        or body.get("svg")
+                        or body.get("file_path")
+                        or body.get("raw_data")
+                        or ""
+                    )
+                    drawing_id = body.get("drawing_id")
+                    drawing_title = body.get("drawing_title")
+                    filename = body.get("filename")
+                else:
+                    input_data = body
+            except Exception:
+                raw_body = await request.body()
+                input_data = raw_body
+
+        result = vision_analyzer.analyze_pid(
+            input_data=input_data,
+            drawing_id=drawing_id,
+            drawing_title=drawing_title,
+            filename=filename,
+        )
+        return result
+
+    @app.get("/api/v1/vision/pids")
+    async def list_analyzed_pids_endpoint():
+        history = vision_analyzer.get_history()
+        return {
+            "total_pids": len(history),
+            "pids": history,
+        }
+
+    @app.get("/api/v1/vision/sample-pid", response_model=PIDAnalysisResult)
+    async def get_sample_pid_endpoint():
+        return vision_analyzer.get_sample_pid()
 
     return app
 

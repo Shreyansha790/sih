@@ -64,6 +64,11 @@ ALLOWED_MATH_FUNCS: Dict[str, Callable[..., Any]] = {
     "mean": lambda lst: sum(lst) / len(lst) if lst else 0.0,
     "average": lambda lst: sum(lst) / len(lst) if lst else 0.0,
 }
+
+ALLOWED_MATH_CONSTANTS: Dict[str, float] = {
+    "pi": math.pi,
+    "e": math.e,
+}
 from sovereign_workbench.gateway.provider_base import BaseLLMProvider
 from sovereign_workbench.sandbox.executor import SandboxExecutor
 
@@ -265,6 +270,12 @@ def _safe_eval_extended_ast(node: ast.AST) -> Any:
             return EXTENDED_MATH_FUNCS[func_name](*args)
         raise ZeroLLMEvaluationError(f"Disallowed complex function call: {type(node.func)}")
 
+    if isinstance(node, ast.Name):
+        nid = node.id.lower()
+        if nid in ALLOWED_MATH_CONSTANTS:
+            return ALLOWED_MATH_CONSTANTS[nid]
+        raise ZeroLLMEvaluationError(f"Disallowed identifier in safe math: '{node.id}'")
+
     raise ZeroLLMEvaluationError(f"Disallowed AST node: {type(node).__name__}")
 
 
@@ -277,15 +288,26 @@ def evaluate_zero_llm_fast_path(prompt: str) -> Optional[DeterministicResult]:
     if not prompt or not prompt.strip():
         return None
 
-    p = prompt.strip()
+    p = (
+        prompt.strip()
+        .lstrip("\ufeff")
+        .replace("\u200b", "")
+        .replace("\u200c", "")
+        .replace("\u200d", "")
+        .replace("\x00", "")
+        .replace("\u00a0", " ")
+    )
+    if not p:
+        return None
     p_lower = p.lower()
     start_time = time.perf_counter()
 
-    # 1. Unit Conversions: e.g. "convert 50 bar to mpa", "100 mm to inch", "convert 150 psi to bar"
-    conv_pattern = r"(?:convert\s+)?(\d+(?:\.\d+)?)\s*(bar|mpa|psi|mm|inch|inches|c|f|celsius|fahrenheit)\s+(?:to|into|in)\s+(bar|mpa|psi|mm|inch|inches|c|f|celsius|fahrenheit)"
+    # 1. Unit Conversions: e.g. "convert 50 bar to mpa", "100 mm to inch", "convert -40 c to f"
+    conv_pattern = r"(?:convert\s+)?([+-−–]?\d+(?:\.\d+)?)\s*(?:°|deg(?:ree)?s?\s+)?(bar|mpa|psi|mm|inch|inches|c|f|celsius|fahrenheit)\s+(?:to|into|in)\s+(?:°|deg(?:ree)?s?\s+)?(bar|mpa|psi|mm|inch|inches|c|f|celsius|fahrenheit)"
     conv_match = re.search(conv_pattern, p_lower)
     if conv_match:
         val_str, u_from, u_to = conv_match.groups()
+        val_str = val_str.replace("−", "-").replace("–", "-")
         val = float(val_str)
         # Normalize unit names
         norm_map = {"inches": "inch", "celsius": "c", "fahrenheit": "f"}
@@ -301,7 +323,7 @@ def evaluate_zero_llm_fast_path(prompt: str) -> Optional[DeterministicResult]:
 
         if conv_key in UNIT_CONVERSIONS:
             converted = UNIT_CONVERSIONS[conv_key](val)
-            unit_label = u_to.upper() if u_to in ("bar", "mpa", "psi") else u_to
+            unit_label = u_to.upper() if u_to in ("bar", "mpa", "psi", "c", "f") else u_to
             res_str = f"{converted} {unit_label}"
             return DeterministicResult(
                 handled=True,
@@ -311,10 +333,28 @@ def evaluate_zero_llm_fast_path(prompt: str) -> Optional[DeterministicResult]:
                 latency_ms=round((time.perf_counter() - start_time) * 1000.0, 3),
             )
 
-    # 2. Hydrostatic Test Pressure: e.g. "calculate hydrostatic test pressure for design pressure 20 bar", "hydrostatic test pressure 100 psi"
-    if "hydrostatic" in p_lower or "hydro test" in p_lower:
+    # 1b. Percentage Calculations: e.g. "calculate 15% of 200", "what is 20% of 1500", "15% of 200"
+    pct_match = re.search(
+        r"(?:(?:calculate|compute|what is|find)\s+)?(\d+(?:\.\d+)?)\s*(?:%|percent)\s+of\s+(\d+(?:\.\d+)?)",
+        p_lower,
+    )
+    if pct_match:
+        pct_val = float(pct_match.group(1))
+        base_val = float(pct_match.group(2))
+        res_val = (pct_val / 100.0) * base_val
+        formatted = str(int(res_val)) if res_val.is_integer() else f"{res_val:.6g}"
+        return DeterministicResult(
+            handled=True,
+            result_value=res_val,
+            result_str=formatted,
+            method="deterministic_percentage_calculation",
+            latency_ms=round((time.perf_counter() - start_time) * 1000.0, 3),
+        )
+
+    # 2. Hydrostatic Test Pressure: e.g. "calculate hydrostatic test pressure for design pressure 20 bar", "hydrostatic test pressure 100 psi", "calculate hydrotest pressure for 20 bar"
+    if "hydrostatic" in p_lower or "hydro test" in p_lower or "hydrotest" in p_lower:
         # Extract pressure number
-        p_match = re.search(r"(?:pressure|for|p\s*[:=]?)\s*(\d+(?:\.\d+)?)\s*(bar|mpa|psi)?", p_lower)
+        p_match = re.search(r"(?:pressure|for|p)(?:\s*[:=]\s*|\s+(?:is|of|equal\s*to|=)\s*|\s*)(\d+(?:\.\d+)?)\s*(bar|mpa|psi)?", p_lower)
         if not p_match:
             p_match = re.search(r"(\d+(?:\.\d+)?)\s*(bar|mpa|psi)", p_lower)
         if p_match:
@@ -332,16 +372,19 @@ def evaluate_zero_llm_fast_path(prompt: str) -> Optional[DeterministicResult]:
                 latency_ms=round((time.perf_counter() - start_time) * 1000.0, 3),
             )
 
-    # 3. ASME B31.3 Wall Thickness: e.g. "asme b31.3 wall thickness P=2.5, D=219.1, S=138, E=1.0, Y=0.4, c=1.5"
-    if ("b31.3" in p_lower or "b313" in p_lower or ("asme" in p_lower and "thickness" in p_lower)) and not any(
-        kw in p_lower for kw in ["def ", "class ", "write a python", "implement"]
+    # Flexible parameter separator pattern: handles ':', '=', 'is', 'of', 'equal to', or space
+    _SEP = r"(?:\s*[:=]\s*|\s+(?:is|of|equal\s*to|=)\s*|\s*)"
+
+    # 3. ASME B31.3 Wall Thickness: e.g. "asme b31.3 wall thickness P=2.5, D=219.1, S=138, E=1.0, Y=0.4, c=1.5", "calculate pipe wall thickness for P=2.5, D=219.1, S=138"
+    if ("b31.3" in p_lower or "b313" in p_lower or "asme" in p_lower or "thickness" in p_lower) and not any(
+        kw in p_lower for kw in ["def ", "class ", "write a python", "implement", "script", "code"]
     ):
-        p_val = re.search(r"\bp\s*[:=]?\s*(\d+(?:\.\d+)?)", p_lower)
-        d_val = re.search(r"\bd\s*[:=]?\s*(\d+(?:\.\d+)?)", p_lower)
-        s_val = re.search(r"\bs\s*[:=]?\s*(\d+(?:\.\d+)?)", p_lower)
-        e_val = re.search(r"\be\s*[:=]?\s*(\d+(?:\.\d+)?)", p_lower)
-        y_val = re.search(r"\by\s*[:=]?\s*(\d+(?:\.\d+)?)", p_lower)
-        c_val = re.search(r"\bc\s*[:=]?\s*(\d+(?:\.\d+)?)", p_lower)
+        p_val = re.search(r"(?:\bp\b|pressure|design\s*pressure)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
+        d_val = re.search(r"(?:\bd\b|diameter|outside\s*diameter|od)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
+        s_val = re.search(r"(?:\bs\b|stress|allowable\s*stress)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
+        e_val = re.search(r"(?:\be\b|quality\s*factor|weld\s*joint\s*efficiency|efficiency)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
+        y_val = re.search(r"(?:\by\b|y\s*factor|y\s*coefficient|coefficient)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
+        c_val = re.search(r"(?:\bc\b|corrosion\s*allowance|corrosion)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
 
         if p_val and d_val and s_val:
             try:
@@ -373,11 +416,11 @@ def evaluate_zero_llm_fast_path(prompt: str) -> Optional[DeterministicResult]:
                 )
 
     # 4. Barlow Formula: e.g. "calculate barlow pressure for S=138, t=8.18, D=219.1"
-    if "barlow" in p_lower and not any(kw in p_lower for kw in ["def ", "class ", "write a python"]):
-        s_val = re.search(r"\bs\s*[:=]?\s*(\d+(?:\.\d+)?)", p_lower)
-        t_val = re.search(r"\bt\s*[:=]?\s*(\d+(?:\.\d+)?)", p_lower)
-        d_val = re.search(r"\bd\s*[:=]?\s*(\d+(?:\.\d+)?)", p_lower)
-        p_val = re.search(r"\bp\s*[:=]?\s*(\d+(?:\.\d+)?)", p_lower)
+    if "barlow" in p_lower and not any(kw in p_lower for kw in ["def ", "class ", "write a python", "implement", "script", "code"]):
+        s_val = re.search(r"(?:\bs\b|stress|allowable\s*stress)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
+        t_val = re.search(r"(?:\bt\b|thickness|wall\s*thickness)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
+        d_val = re.search(r"(?:\bd\b|diameter|outside\s*diameter|od)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
+        p_val = re.search(r"(?:\bp\b|pressure|internal\s*pressure)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
 
         if s_val and t_val and d_val:
             res = calculate_barlow_pressure(
@@ -408,11 +451,15 @@ def evaluate_zero_llm_fast_path(prompt: str) -> Optional[DeterministicResult]:
                 latency_ms=round((time.perf_counter() - start_time) * 1000.0, 3),
             )
 
-    # 5. Corrosion Rate: e.g. "calculate corrosion rate initial=12.0, measured=10.0, years=4"
-    if "corrosion rate" in p_lower and not any(kw in p_lower for kw in ["def ", "class ", "write a python"]):
-        init_match = re.search(r"(?:initial|nominal|t_?initial|t_?nominal|t1)\s*[:=]?\s*(\d+(?:\.\d+)?)", p_lower)
-        meas_match = re.search(r"(?:measured|actual|current|t_?measured|t_?actual|t2)\s*[:=]?\s*(\d+(?:\.\d+)?)", p_lower)
-        yrs_match = re.search(r"(?:years?|time|delta_?t)\s*[:=]?\s*(\d+(?:\.\d+)?)", p_lower)
+    # 5. Corrosion Rate: e.g. "calculate corrosion rate initial=12.0, measured=10.0, years=4", "calculate pipe corrosion initial=12.0, measured=10.0, years=4"
+    if ("corrosion" in p_lower or "metal loss" in p_lower) and not any(kw in p_lower for kw in ["def ", "class ", "write a python", "implement", "script", "code"]):
+        init_match = re.search(r"(?:initial|nominal|t_?initial|t_?nominal|t1)(?:\s+thickness)?" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
+        meas_match = re.search(r"(?:measured|actual|current|t_?measured|t_?actual|t2)(?:\s+thickness)?" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
+        yrs_match = re.search(r"(?:years?|time|delta_?t)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
+        if not yrs_match:
+            yrs_match = re.search(r"(?:over|in|for)\s+(\d+(?:\.\d+)?)\s*years?", p_lower)
+        if not yrs_match:
+            yrs_match = re.search(r"(\d+(?:\.\d+)?)\s*years?", p_lower)
 
         if init_match and meas_match and yrs_match:
             try:
@@ -436,8 +483,7 @@ def evaluate_zero_llm_fast_path(prompt: str) -> Optional[DeterministicResult]:
                     latency_ms=round((time.perf_counter() - start_time) * 1000.0, 3),
                 )
 
-    # 6. Direct AST Math Expression: e.g. "calculate 450 * 1.18 + 25.5", "(140 * 300) / (2 * 138)"
-    is_math = False
+    # 6. Direct AST Math Expression: e.g. "calculate 450 * 1.18 + 25.5", "(140 * 300) / (2 * 138)", "100 × 50", "√144"
     expr_str = p
     for prefix in [
         r"^(?:calculate|compute|evaluate|what is|find the value of)\s*[:]?\s*",
@@ -445,17 +491,48 @@ def evaluate_zero_llm_fast_path(prompt: str) -> Optional[DeterministicResult]:
     ]:
         expr_str = re.sub(prefix, "", expr_str, flags=re.IGNORECASE | re.DOTALL).strip()
 
-    expr_str_clean = expr_str.replace("^", "**")
+    # Strip negative code directives if prepended (e.g. "Do not write code, calculate 450 * 1.18 + 25.5")
+    expr_str = re.sub(
+        r"^(?:do\s*not|don't|no|without|never)\s+(?:need\s+to\s+)?(?:(?:write|writing|generate|generating|create|creating)\s+)?(?:any\s+)?(?:code|python|script|program|software)[\s,;:.]*",
+        "",
+        expr_str,
+        flags=re.IGNORECASE | re.DOTALL,
+    ).strip()
+    for prefix in [
+        r"^(?:calculate|compute|evaluate|what is|find the value of)\s*[:]?\s*",
+        r"\?$",
+    ]:
+        expr_str = re.sub(prefix, "", expr_str, flags=re.IGNORECASE | re.DOTALL).strip()
 
-    # Check if expression is arithmetic or contains extended math function
-    if (
-        re.match(r"^[\d\s\+\-\*\/\(\)\.\,\%\^\=]+$", expr_str_clean)
-        and any(op in expr_str_clean for op in "+-*/%**")
-    ) or any(
-        expr_str_clean.lower().startswith(fn + "(") for fn in EXTENDED_MATH_FUNCS
-    ):
+    # Normalize unicode math symbols to standard Python AST operators
+    expr_norm = (
+        expr_str.replace("×", "*")
+        .replace("÷", "/")
+        .replace("−", "-")
+        .replace("–", "-")
+        .replace("—", "-")
+        .replace("·", "*")
+        .replace("²", "**2")
+        .replace("³", "**3")
+        .replace("^", "**")
+        .replace("π", "pi")
+    )
+    expr_norm = re.sub(r"√\s*(\d+(?:\.\d+)?)", r"sqrt(\1)", expr_norm)
+    expr_norm = re.sub(r"√\s*(\([^\)]+\))", r"sqrt\1", expr_norm)
+
+    # Verify expression consists only of digits, math operators, whitespace, and whitelisted functions/constants
+    test_chars = expr_norm.lower()
+    for fn in sorted(list(EXTENDED_MATH_FUNCS.keys()) + list(ALLOWED_MATH_CONSTANTS.keys()), key=len, reverse=True):
+        test_chars = test_chars.replace(fn, "")
+
+    is_arithmetic = bool(
+        re.match(r"^[\d\s\+\-\*\/\(\)\.\,\%\=\[\]]+$", test_chars)
+        and (any(op in expr_norm for op in "+-*/%*") or any(fn in expr_norm.lower() for fn in EXTENDED_MATH_FUNCS))
+    )
+
+    if is_arithmetic:
         try:
-            parsed = ast.parse(expr_str_clean, mode="eval")
+            parsed = ast.parse(expr_norm, mode="eval")
             eval_res = _safe_eval_extended_ast(parsed)
             if isinstance(eval_res, float):
                 formatted = str(int(eval_res)) if eval_res.is_integer() else f"{eval_res:.6g}"
@@ -497,6 +574,9 @@ class ComplexityScore:
     composite_score: float      # 0.0 - 1.0
     is_high_complexity: bool    # C >= 0.60 or code_syntax_markers >= 0.40
     is_speculative_candidate: bool  # 0.35 <= C < 0.60 and not is_high_complexity
+    arithmetic_density: float = 0.0
+    token_count: int = 0
+    has_multimodal_attachments: bool = False
 
 
 @dataclass
@@ -519,6 +599,8 @@ class RoutingDecision:
     estimated_latency_ms: float
     estimated_vram_gb: float
     speculative_candidate: bool
+    expected_token_savings_pct: float = 0.0
+    recommended_model_name: str = "qwen3:8b"
 
 
 # ============================================================================
@@ -558,35 +640,50 @@ class ComplexityScorer:
     ]
 
     @classmethod
-    def calculate(cls, prompt_text: str) -> ComplexityScore:
+    def calculate(cls, prompt_text: str, has_images: bool = False) -> ComplexityScore:
         """Calculates multi-vector complexity metrics."""
         if not prompt_text or not prompt_text.strip():
-            return ComplexityScore(0.0, 0.0, 0.0, 0.0, False, False)
+            return ComplexityScore(0.0, 0.0, 0.0, 0.0, False, False, 0.0, 0, has_images)
 
         text = prompt_text.strip()
-        words = len(text.split())
         chars = max(1, len(text))
 
-        # 1. Token Density: Word count + Symbol density
-        s_len = min(1.0, words / 500.0)
-        symbols = len(re.findall(r"[{}\[\](),.:;!?<>/\\|#=+\-*^%@~_`$]", text))
-        sym_ratio = symbols / chars
+        # Sample representative slice for regex checks on massive inputs (>15,000 chars)
+        if chars > 15000:
+            regex_sample = text[:10000] + "\n" + text[-5000:]
+            sample_words = max(1, len(regex_sample.split()))
+            words = int(sample_words * (chars / max(1, len(regex_sample))))
+            token_count = words
+            s_len = 1.0
+        else:
+            regex_sample = text
+            words = len(text.split())
+            sample_words = max(1, words)
+            token_count = words
+            s_len = min(1.0, words / 500.0)
+
+        symbols = len(re.findall(r"[{}\[\](),.:;!?<>/\\|#=+\-*^%@~_`$]", regex_sample))
+        sym_ratio = symbols / max(1, len(regex_sample))
         s_sym = min(1.0, sym_ratio / 0.20)
         token_density = round(0.6 * s_len + 0.4 * s_sym, 4)
 
-        # 2. Code Syntax Markers: Counts language tokens & traceback bonus
-        syntax_matches = sum(len(re.findall(pat, text, re.IGNORECASE)) for pat in cls.CODE_PATTERNS)
-        has_traceback = any(re.search(pat, text, re.IGNORECASE) for pat in cls.TRACEBACK_PATTERNS)
+        # 2. Arithmetic Density: Math operators, numbers, and engineering formula tokens
+        math_matches = len(re.findall(r"(?:[\d]+(?:\.\d+)?|[\+\-\*\/\%\^\=]|sqrt|pow|log|sin|cos|tan|\bbar\b|\bmpa\b|\bpsi\b|\bmm\b|\bthickness\b|\bpressure\b)", regex_sample, re.IGNORECASE))
+        arithmetic_density = round(min(1.0, math_matches / sample_words), 4)
+
+        # 3. Code Syntax Markers: Counts language tokens & traceback bonus
+        syntax_matches = sum(len(re.findall(pat, regex_sample, re.IGNORECASE)) for pat in cls.CODE_PATTERNS)
+        has_traceback = any(re.search(pat, regex_sample, re.IGNORECASE) for pat in cls.TRACEBACK_PATTERNS)
         s_code = min(1.0, 0.15 * syntax_matches + (0.50 if has_traceback else 0.0))
         code_syntax_markers = round(s_code, 4)
 
-        # 3. Reasoning Depth: Domain keywords + conditional logic clauses
-        kw_matches = sum(len(re.findall(pat, text, re.IGNORECASE)) for pat in cls.REASONING_KEYWORDS)
-        clause_matches = sum(len(re.findall(pat, text, re.IGNORECASE)) for pat in cls.CLAUSE_PATTERNS)
+        # 4. Reasoning Depth: Domain keywords + conditional logic clauses
+        kw_matches = sum(len(re.findall(pat, regex_sample, re.IGNORECASE)) for pat in cls.REASONING_KEYWORDS)
+        clause_matches = sum(len(re.findall(pat, regex_sample, re.IGNORECASE)) for pat in cls.CLAUSE_PATTERNS)
         s_reason = min(1.0, 0.20 * kw_matches + 0.10 * clause_matches)
         reasoning_depth = round(s_reason, 4)
 
-        # 4. Composite Score C in [0.0, 1.0]
+        # 5. Composite Score C in [0.0, 1.0]
         c = 0.30 * token_density + 0.35 * code_syntax_markers + 0.35 * reasoning_depth
         composite_score = round(max(0.0, min(1.0, c)), 4)
 
@@ -601,6 +698,9 @@ class ComplexityScorer:
             composite_score=composite_score,
             is_high_complexity=is_high,
             is_speculative_candidate=is_speculative,
+            arithmetic_density=arithmetic_density,
+            token_count=token_count,
+            has_multimodal_attachments=has_images,
         )
 
 
@@ -665,18 +765,35 @@ class ModelRouter:
         if not prompt_text or not prompt_text.strip():
             return False
 
+        # Deterministic math formulas and unit conversions are concise expressions, not massive multi-page documents
+        if len(prompt_text) > 10000:
+            return False
+
         text_lower = prompt_text.strip().lower()
+
+        # Check if the prompt contains an explicit negative code directive (e.g. "do not write code")
+        has_negative_code = bool(re.search(
+            r"\b(?:do\s*not|don't|no|without|never)\s+(?:need\s+to\s+)?(?:(?:write|writing|generate|generating|create|creating)\s+)?(?:any\s+)?(?:code|python|script|program|software)\b",
+            text_lower,
+        ))
 
         # Do not divert if the user explicitly asks to write a Python script/function
         coding_phrases = [
             r"\bdef\s+\w+\(", r"\bclass\s+\w+", r"\bimport\s+\w+",
-            r"write\s+(?:a\s+)?(?:python|script|code|program|function)",
-            r"implement\s+(?:a\s+)?(?:python|function|algorithm)",
             r"refactor\s+(?:this\s+)?code",
             r"fix\s+(?:the\s+)?bug",
             r"debug\s+(?:the\s+)?following",
             r"unit\s+test",
+            r"ast\s+(?:repair|visitor)",
+            r"code\s+(?:generation|synthesis|repair)",
+            r"syntax\s+repair",
         ]
+        if not has_negative_code:
+            coding_phrases.extend([
+                r"write\s+(?:a\s+)?(?:python|script|code|program|function)",
+                r"implement\s+(?:a\s+)?(?:python|function|algorithm|code)",
+            ])
+
         if any(re.search(pat, text_lower) for pat in coding_phrases):
             return False
 
@@ -699,9 +816,9 @@ class ModelRouter:
         res.latency_ms = round((time.perf_counter() - start_time) * 1000.0, 3)
         return res
 
-    def calculate_complexity(self, prompt_text: str) -> ComplexityScore:
+    def calculate_complexity(self, prompt_text: str, has_images: bool = False) -> ComplexityScore:
         """Calculates multi-vector complexity metrics."""
-        return ComplexityScorer.calculate(prompt_text)
+        return ComplexityScorer.calculate(prompt_text, has_images=has_images)
 
     def classify_intent(
         self,
@@ -713,7 +830,11 @@ class ModelRouter:
         Classifies prompt intent using multi-vector analysis:
         Modality, Zero-LLM Fast Path, Code/Algorithms, SOP/Procedural, General Query.
         """
-        prompt_lower = prompt_text.lower()
+        # Sample prompt for pattern analysis if text exceeds 20,000 chars to avoid regex stalls
+        if len(prompt_text) <= 20000:
+            analysis_lower = prompt_text.lower()
+        else:
+            analysis_lower = (prompt_text[:10000] + "\n" + prompt_text[-5000:]).lower()
         detected_markers = []
 
         # 1. Explicit Profile Override (except default FAST_GENERAL)
@@ -738,16 +859,21 @@ class ModelRouter:
             )
 
         # 2. Multimodal Payload Inspection
-        for msg in request.messages:
-            if msg.images and len(msg.images) > 0:
-                detected_markers.append(f"image_payload_count:{len(msg.images)}")
-                return IntentClassification(
-                    intent_type=IntentType.VISION_MULTIMODAL,
-                    recommended_profile=ModelProfile.VISION,
-                    confidence=1.0,
-                    rationale="Multimodal image payload attached to message.",
-                    detected_markers=detected_markers,
-                )
+        has_img_payload = (
+            any(msg.images and len(msg.images) > 0 for msg in request.messages)
+            or bool(request.metadata.get("has_images"))
+            or bool(getattr(complexity, "has_multimodal_attachments", False))
+        )
+        if has_img_payload:
+            img_count = sum(len(msg.images) for msg in request.messages if msg.images)
+            detected_markers.append(f"image_payload_count:{max(1, img_count)}")
+            return IntentClassification(
+                intent_type=IntentType.VISION_MULTIMODAL,
+                recommended_profile=ModelProfile.VISION,
+                confidence=1.0,
+                rationale="Multimodal image payload attached to message.",
+                detected_markers=detected_markers,
+            )
 
         # 3. Explicit TaskType Mapping
         if request.task_type:
@@ -784,24 +910,7 @@ class ModelRouter:
                     detected_markers=[request.task_type.value],
                 )
 
-        # 4. Vision Keywords (OCR, blueprints, P&ID, visual stamps)
-        vision_patterns = [
-            r"\bocr\b", r"scanned document", r"engineering blueprint",
-            r"visual inspection", r"tolerance stamp", r"extract table from image",
-            r"\bp&id\b", r"\bpid\b", r"schematic", r"pipeline diagram",
-            r"instrument bubble", r"loop diagram", r"valve symbol",
-        ]
-        matched_vision = [pat for pat in vision_patterns if re.search(pat, prompt_lower)]
-        if matched_vision:
-            return IntentClassification(
-                intent_type=IntentType.VISION_MULTIMODAL,
-                recommended_profile=ModelProfile.VISION,
-                confidence=0.95,
-                rationale=f"Detected vision markers: {', '.join(matched_vision)}",
-                detected_markers=matched_vision,
-            )
-
-        # 5. Zero-LLM Fast Path (deterministic arithmetic, ASME formulas, conversions, regex)
+        # 4. Zero-LLM Fast Path (deterministic arithmetic, ASME formulas, conversions, regex)
         if self.can_handle_zero_llm(prompt_text):
             return IntentClassification(
                 intent_type=IntentType.ZERO_LLM_DETERMINISTIC,
@@ -811,16 +920,99 @@ class ModelRouter:
                 detected_markers=["zero_llm_fast_path"],
             )
 
+        # 5. Check for explicit negative code directives (e.g. "do not write code", "no code")
+        has_negative_code = bool(re.search(
+            r"\b(?:do\s*not|don't|no|without|never)\s+(?:need\s+to\s+)?(?:(?:write|writing|generate|generating|create|creating)\s+)?(?:any\s+)?(?:code|python|script|program|software)\b",
+            analysis_lower,
+        ))
+
+        # Patterns for SOP and Vision inspection
+        sop_patterns = [
+            r"\bsop\b", r"standard operating procedure", r"\bclause\b",
+            r"iso\s*9001", r"compliance", r"approval note", r"safety margin",
+            r"lockout tagout", r"\bloto\b", r"refinery sop",
+            r"operational procedure", r"turnaround", r"permit to work",
+            r"\bptw\b", r"audit checklist",
+        ]
+        vision_patterns = [
+            r"\bocr\b", r"scanned document", r"scanned\s+document", r"engineering blueprint", r"\bblueprint(s)?\b",
+            r"visual inspection", r"tolerance stamp", r"extract table from image",
+            r"\bp&id\b", r"\bpid\b", r"pipeline diagram", r"piping and instrumentation diagram",
+            r"(?:pipeline|piping|process|loop|wiring|schematic|flow)\s*diagram",
+            r"diagram\s+(?:drawing|inspection|analysis|ocr|symbol|bubble)",
+            r"instrument bubble", r"loop diagram", r"valve symbol",
+            r"\bmultimodal\b",
+            r"(?:inspect|analyze|examine|check|review|scan|evaluate|classify)(?:\s+(?:this|the|attached))?\s+(?:image|photo|photograph|scan|radiograph|drawing|blueprint|schematic|diagram)",
+            r"\b(?:image|photo|photograph|scan|radiograph|drawing|blueprint|schematic)\s+(?:of|for|showing)\b",
+            r"(?:image|photo|radiograph|scan)\s+(?:inspection|analysis|ocr|defect|detection)",
+            r"\bradiograph\b", r"ultrasonic\s+scan", r"\bschematic\b",
+        ]
+        matched_sop = [pat for pat in sop_patterns if re.search(pat, analysis_lower)]
+        matched_vision = [pat for pat in vision_patterns if re.search(pat, analysis_lower)]
+
+        if has_negative_code:
+            # When the user explicitly forbids code generation, prioritize vision or SOP context
+            if matched_vision:
+                return IntentClassification(
+                    intent_type=IntentType.VISION_MULTIMODAL,
+                    recommended_profile=ModelProfile.VISION,
+                    confidence=0.95,
+                    rationale=f"Detected vision inspection markers with explicit negative code directive: {', '.join(matched_vision)}",
+                    detected_markers=matched_vision,
+                )
+            if matched_sop:
+                return IntentClassification(
+                    intent_type=IntentType.SOP_PROCEDURAL,
+                    recommended_profile=ModelProfile.FAST_GENERAL,
+                    confidence=0.90,
+                    rationale=f"Detected SOP procedural markers with explicit negative code directive: {', '.join(matched_sop)}",
+                    detected_markers=matched_sop,
+                )
+
         # 6. Coding & Deep Reasoning
         code_patterns = [
             r"\bdef\s+\w+\(", r"\bclass\s+\w+", r"\bimport\s+\w+", r"traceback",
             r"assertionerror", r"zerodivisionerror", r"syntaxerror", r"typeerror",
-            r"write a python", r"implement a function", r"refactor this code",
-            r"fix the bug", r"debug the following", r"algorithmic", r"unit test",
-            r"ast visitor", r"write a script",
+            r"syntax\s*error",
+            r"write\s+(?:a|an)?\s*(?:python|bash|shell|powershell|sql|c\+\+|cpp|rust|go|golang|javascript|typescript|java)?\s*(?:script|code|program|function|algorithm|query)",
+            r"write\s+code\b",
+            r"implement\s+(?:a|an)?\s*(?:python|bash|shell|powershell|sql|c\+\+|cpp|rust|go|golang|javascript|typescript|java)?\s*(?:function|algorithm|code|method|class|query)",
+            r"\b(?:sql\s+query|bash\s+script|shell\s+script|powershell\s+script|c\+\+\s+function)\b",
+            r"\b(?:optimize|refactor)\s+(?:the\s+|this\s+)?(?:code|algorithm|query|script)\b",
+            r"refactor\b", r"fix\s+(?:the\s+)?bug", r"\bdebug\b", r"debugging",
+            r"algorithmic", r"unit\s*test", r"ast\s*(?:visitor|repair)",
+            r"code\s*(?:generation|synthesis|repair)", r"repair\s*(?:the\s*)?code",
+            r"syntax\s*repair", r"stack\s*trace", r"nameerror",
+            r"indexerror", r"keyerror", r"attributeerror", r"script\s*generation",
+            r"python\s*function", r"python\s*code", r"function\s*definition",
         ]
-        matched_code = [pat for pat in code_patterns if re.search(pat, prompt_lower)]
+        if has_negative_code:
+            synthesis_triggers = [
+                r"write\s+(?:a|an)?\s*(?:python|bash|shell|powershell|sql|c\+\+|cpp|rust|go|golang|javascript|typescript|java)?\s*(?:script|code|program|function|algorithm|query)",
+                r"write\s+code\b",
+                r"implement\s+(?:a|an)?\s*(?:python|bash|shell|powershell|sql|c\+\+|cpp|rust|go|golang|javascript|typescript|java)?\s*(?:function|algorithm|code|method|class|query)",
+                r"\b(?:sql\s+query|bash\s+script|shell\s+script|powershell\s+script|c\+\+\s+function)\b",
+                r"\b(?:optimize|refactor)\s+(?:the\s+|this\s+)?(?:code|algorithm|query|script)\b",
+                r"script\s*generation",
+                r"python\s*function",
+                r"python\s*code",
+                r"code\s*(?:generation|synthesis|repair)",
+            ]
+            code_patterns = [p for p in code_patterns if p not in synthesis_triggers]
+
+        matched_code = [pat for pat in code_patterns if re.search(pat, analysis_lower)]
         if matched_code or complexity.is_high_complexity:
+            # If user explicitly forbade code and there are no active def/class/import syntax structures, route to fast general
+            active_syntax = [r"\bdef\s+\w+\(", r"\bclass\s+\w+", r"\bimport\s+\w+", r"ast\s*(?:visitor|repair)", r"syntax\s*repair"]
+            if has_negative_code and not any(re.search(pat, analysis_lower) for pat in active_syntax):
+                return IntentClassification(
+                    intent_type=IntentType.GENERAL_QUERY,
+                    recommended_profile=ModelProfile.FAST_GENERAL,
+                    confidence=0.85,
+                    rationale="Conceptual error inquiry with negative code directive routed to fast general tier.",
+                    detected_markers=["negative_code_conceptual_query"],
+                )
+
             markers = matched_code + (["high_complexity_score"] if complexity.is_high_complexity else [])
             return IntentClassification(
                 intent_type=IntentType.CODE_ENGINEERING,
@@ -830,13 +1022,7 @@ class ModelRouter:
                 detected_markers=markers,
             )
 
-        # 7. SOP / Procedural
-        sop_patterns = [
-            r"\bsop\b", r"standard operating procedure", r"\bclause\b",
-            r"iso\s*9001", r"compliance", r"approval note", r"safety margin",
-            r"lockout tagout", r"\bloto\b",
-        ]
-        matched_sop = [pat for pat in sop_patterns if re.search(pat, prompt_lower)]
+        # 7. SOP / Procedural Standards & Compliance (standard non-negative code path)
         if matched_sop:
             return IntentClassification(
                 intent_type=IntentType.SOP_PROCEDURAL,
@@ -844,6 +1030,16 @@ class ModelRouter:
                 confidence=0.90,
                 rationale=f"Detected SOP procedural markers: {', '.join(matched_sop)}",
                 detected_markers=matched_sop,
+            )
+
+        # 8. Vision & Multimodal Inspection Keywords (OCR, blueprints, P&ID, visual stamps)
+        if matched_vision:
+            return IntentClassification(
+                intent_type=IntentType.VISION_MULTIMODAL,
+                recommended_profile=ModelProfile.VISION,
+                confidence=0.95,
+                rationale=f"Detected vision markers: {', '.join(matched_vision)}",
+                detected_markers=matched_vision,
             )
 
         # 8. Default: General Query -> FAST_GENERAL
@@ -858,13 +1054,32 @@ class ModelRouter:
     def route(self, request: GatewayRequest) -> RoutingDecision:
         """Full multi-vector routing decision pipeline."""
         prompt_text = self._extract_prompt(request.messages)
-        complexity = self.calculate_complexity(prompt_text)
+        has_images = any(bool(m.images) for m in request.messages) or bool(request.metadata.get("has_images"))
+        complexity = self.calculate_complexity(prompt_text, has_images=has_images)
         intent = self.classify_intent(request, prompt_text, complexity)
 
         selected_profile = intent.recommended_profile
         is_zero_llm = (selected_profile == ModelProfile.ZERO_LLM)
         est_latency = self.LATENCY_ESTIMATES_MS.get(selected_profile, 240.0)
         est_vram = self.VRAM_ESTIMATES.get(selected_profile, 5.2)
+
+        token_savings_pct_map = {
+            ModelProfile.ZERO_LLM: 100.0,
+            ModelProfile.FAST_GENERAL: 62.5,
+            ModelProfile.DEEP_REASONER_CODER: 25.0,
+            ModelProfile.VISION: 30.0,
+            ModelProfile.OFFLINE_MOCK: 0.0,
+        }
+        model_name_map = {
+            ModelProfile.ZERO_LLM: "ast-deterministic",
+            ModelProfile.FAST_GENERAL: "qwen3:8b",
+            ModelProfile.DEEP_REASONER_CODER: "qwen2.5-coder",
+            ModelProfile.VISION: "qwen2.5-vl",
+            ModelProfile.OFFLINE_MOCK: "mock",
+        }
+
+        est_savings_pct = token_savings_pct_map.get(selected_profile, 0.0)
+        recommended_model = model_name_map.get(selected_profile, "qwen3:8b")
 
         return RoutingDecision(
             selected_profile=selected_profile,
@@ -874,6 +1089,8 @@ class ModelRouter:
             estimated_latency_ms=est_latency,
             estimated_vram_gb=est_vram,
             speculative_candidate=complexity.is_speculative_candidate and not is_zero_llm,
+            expected_token_savings_pct=est_savings_pct,
+            recommended_model_name=recommended_model,
         )
 
     def determine_profile(self, request: GatewayRequest) -> ModelProfile:

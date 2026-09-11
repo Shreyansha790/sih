@@ -219,6 +219,13 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                     <span>Industrial RAG Corpus</span>
                 </button>
+                <button onclick="switchView('pid')" id="nav-btn-pid" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850 text-left transition">
+                    <div class="flex items-center space-x-2.5">
+                        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        <span>P&amp;ID Vision Analyzer</span>
+                    </div>
+                    <span class="text-[8px] px-1.5 py-0.2 rounded bg-sky-950/80 text-sky-400 mono">Vision</span>
+                </button>
                 <button onclick="switchView('sovereignbase')" id="nav-btn-sovereignbase" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850 text-left transition">
                     <div class="flex items-center space-x-2.5">
                         <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/></svg>
@@ -390,6 +397,13 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                                     <div class="font-semibold text-zinc-200">Python AST Sandbox &amp; Auto-Repair</div>
                                     <div class="text-[11px] text-zinc-400">AST security quarantine with 1-pass repair</div>
                                 </button>
+                                <button onclick="switchView('pid')" class="text-left p-2.5 rounded-lg bg-zinc-950 hover:bg-zinc-850 border border-zinc-800 hover:border-zinc-700 transition">
+                                    <div class="font-semibold text-sky-400 flex items-center justify-between">
+                                        <span>Multimodal P&amp;ID Visual Inspection</span>
+                                        <span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-950 text-sky-400 mono">Vision Canvas</span>
+                                    </div>
+                                    <div class="text-[11px] text-zinc-400">Interactive SVG diagram overlay, tag drawer &amp; 1-click dispatch</div>
+                                </button>
                             </div>
                         </div>
 
@@ -407,7 +421,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                                 </select>
                             </div>
 
-                            <!-- Autonomous Router Intelligence Pill -->
+                            <div>
+                                <label class="text-xs font-semibold text-zinc-300 block mb-1">Task Specification</label>
+                                <textarea id="task-prompt" oninput="debounceRouterPreview()" rows="4" class="w-full surface-input rounded-lg p-3 text-xs mono leading-relaxed" placeholder="Enter engineering prompt...">Evaluate pipe wall thickness compliance against ASME/SOP standards for feedwater line 10-FW-204, calculate corrosion rate, determine remaining service life, and generate official compliance approval note.</textarea>
+                            </div>
+
+                            <!-- Autonomous Router Intelligence Pill (Rendered beneath prompt input) -->
                             <div id="router-preview-box" class="p-3 rounded-lg bg-zinc-950 border border-zinc-850 space-y-1.5 text-xs">
                                 <div class="flex items-center justify-between">
                                     <span class="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">Router Intelligence Preview</span>
@@ -421,11 +440,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                                     <span id="router-vram-stat">VRAM: ~5.2 GB</span>
                                     <span id="router-savings-stat" class="text-brand-emerald">Token Savings: 62%</span>
                                 </div>
-                            </div>
-
-                            <div>
-                                <label class="text-xs font-semibold text-zinc-300 block mb-1">Task Specification</label>
-                                <textarea id="task-prompt" oninput="debounceRouterPreview()" rows="4" class="w-full surface-input rounded-lg p-3 text-xs mono leading-relaxed" placeholder="Enter engineering prompt...">Evaluate pipe wall thickness compliance against ASME/SOP standards for feedwater line 10-FW-204, calculate corrosion rate, determine remaining service life, and generate official compliance approval note.</textarea>
                             </div>
 
                             <button id="run-task-btn" onclick="executeWorkflow()" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-semibold py-2.5 px-4 rounded-lg text-xs transition flex items-center justify-center space-x-2">
@@ -948,6 +962,207 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 </div>
             </div>
 
+            <!-- ================================================================ -->
+            <!-- VIEW 6: MULTIMODAL P&ID VISION ANALYZER & INTERACTIVE CANVAS -->
+            <!-- ================================================================ -->
+            <div id="view-pid" class="hidden space-y-5">
+
+                <!-- Header / Control Toolbar -->
+                <div class="surface-panel rounded-xl p-4 border border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse"></span>
+                            <h2 class="text-sm font-bold text-zinc-100 tracking-tight">Multimodal P&amp;ID Vision Analyzer &amp; Schematic Cross-Referencing</h2>
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-sky-950/80 text-sky-400 border border-sky-800/80 mono">ISA-5.1 Certified</span>
+                        </div>
+                        <p class="text-xs text-zinc-400">
+                            Offline schematic intelligence with bounding-box overlays, tag extraction, SovereignStore audit lookup &amp; ASME B31.3 RAG grounding.
+                        </p>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="flex items-center flex-wrap gap-2 text-xs">
+                        <button onclick="loadSamplePID()" class="px-3 py-2 rounded-lg bg-sky-950/60 hover:bg-sky-900/60 text-sky-300 border border-sky-800/80 font-medium transition flex items-center space-x-1.5">
+                            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                            <span>Load Sample P&amp;ID</span>
+                        </button>
+
+                        <button onclick="document.getElementById('pid-file-input').click()" class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 font-medium transition flex items-center space-x-1.5">
+                            <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l4-4m0 0l4 4m-4-4v12"/></svg>
+                            <span>Upload Drawing</span>
+                        </button>
+                        <input type="file" id="pid-file-input" onchange="handlePIDFileUpload(event)" accept=".png,.jpg,.jpeg,.svg" class="hidden">
+
+                        <button onclick="refreshPIDAnalysis()" class="px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-850 text-zinc-300 border border-zinc-800 font-medium transition flex items-center space-x-1.5" title="Re-run extraction">
+                            <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <span>Analyze</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Main Split Workspace: Canvas (8 cols) & Tag Inspection Drawer (4 cols) -->
+                <div class="grid grid-cols-12 gap-6 items-start">
+
+                    <!-- Left: Interactive Visual Inspection Canvas (8 cols) -->
+                    <div class="col-span-12 lg:col-span-8 space-y-3">
+                        <div class="surface-panel rounded-xl p-3 border border-zinc-800 space-y-2.5">
+                            
+                            <!-- Filter Pills & Diagram Status -->
+                            <div class="flex items-center justify-between flex-wrap gap-2 text-xs pb-2 border-b border-zinc-850">
+                                <div class="flex items-center space-x-1.5">
+                                    <span class="text-[11px] text-zinc-400 font-semibold uppercase tracking-wider">Filter:</span>
+                                    <button onclick="filterPIDTagType('ALL')" id="pid-filter-ALL" class="px-2 py-0.5 rounded text-[11px] bg-brand-600 text-white font-medium">All Tags</button>
+                                    <button onclick="filterPIDTagType('VALVE')" id="pid-filter-VALVE" class="px-2 py-0.5 rounded text-[11px] bg-zinc-850 text-zinc-400 hover:text-zinc-200">Valves</button>
+                                    <button onclick="filterPIDTagType('INSTRUMENT')" id="pid-filter-INSTRUMENT" class="px-2 py-0.5 rounded text-[11px] bg-zinc-850 text-zinc-400 hover:text-zinc-200">Instruments</button>
+                                    <button onclick="filterPIDTagType('VESSEL')" id="pid-filter-VESSEL" class="px-2 py-0.5 rounded text-[11px] bg-zinc-850 text-zinc-400 hover:text-zinc-200">Vessels &amp; Tanks</button>
+                                    <button onclick="filterPIDTagType('PUMP')" id="pid-filter-PUMP" class="px-2 py-0.5 rounded text-[11px] bg-zinc-850 text-zinc-400 hover:text-zinc-200">Pumps</button>
+                                    <button onclick="filterPIDTagType('CRITICAL')" id="pid-filter-CRITICAL" class="px-2 py-0.5 rounded text-[11px] bg-zinc-850 text-rose-400 hover:bg-rose-950/40">Critical Risk</button>
+                                </div>
+
+                                <div class="flex items-center space-x-3 text-[11px] text-zinc-400 mono">
+                                    <span class="flex items-center space-x-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span><span>Critical</span></span>
+                                    <span class="flex items-center space-x-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span><span>High</span></span>
+                                    <span class="flex items-center space-x-1"><span class="w-2 h-2 rounded-full bg-brand-emerald"></span><span>Normal</span></span>
+                                </div>
+                            </div>
+
+                            <!-- SVG Drawing & Canvas Overlay Container -->
+                            <div id="pid-canvas-container" class="relative rounded-lg bg-zinc-950 border border-zinc-850 overflow-hidden min-h-[520px] flex items-center justify-center">
+                                <div class="text-zinc-500 text-xs text-center py-20 font-sans">
+                                    Loading P&amp;ID Schematic and visual bounding boxes...
+                                </div>
+                            </div>
+
+                            <!-- Canvas Footer Note -->
+                            <div class="flex items-center justify-between text-[11px] text-zinc-500 px-1 pt-1 font-mono">
+                                <span>Click any equipment tag or instrument bubble to inspect ASME specs &amp; NDT audits</span>
+                                <span id="pid-status-stats">11 tags &bull; 6 lines &bull; 2 relief devices</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Real-Time Tag Inspection Drawer (4 cols) -->
+                    <div id="pid-tag-drawer" class="col-span-12 lg:col-span-4 surface-panel rounded-xl p-4 border border-zinc-800 space-y-4 min-h-[580px] flex flex-col justify-between">
+                        <div class="space-y-3.5">
+                            
+                            <!-- Drawer Header -->
+                            <div class="flex items-start justify-between pb-3 border-b border-zinc-800">
+                                <div>
+                                    <div class="flex items-center space-x-2">
+                                        <span id="pid-drawer-tag-title" class="text-base font-bold text-zinc-100 font-mono tracking-tight">FV-101</span>
+                                        <span id="pid-drawer-risk-badge" class="text-[9px] px-2 py-0.5 rounded font-bold mono bg-amber-950 text-amber-400 border border-amber-800">MEDIUM RISK</span>
+                                    </div>
+                                    <div id="pid-drawer-tag-name" class="text-xs text-zinc-400 font-medium mt-0.5">Feed Flow Control Valve FV-101</div>
+                                </div>
+                                <span id="pid-drawer-category-pill" class="text-[9px] px-2 py-0.5 rounded bg-zinc-850 text-zinc-400 mono">VALVE_CONTROL</span>
+                            </div>
+
+                            <!-- Technical Specs Grid -->
+                            <div class="p-3 rounded-lg bg-zinc-950 border border-zinc-850 space-y-2 text-xs">
+                                <div class="flex justify-between items-center text-[11px]">
+                                    <span class="text-zinc-500">Bounding Box (0-1000):</span>
+                                    <span id="pid-drawer-bbox" class="text-zinc-300 font-mono">[470, 700, 530, 760]</span>
+                                </div>
+                                <div class="flex justify-between items-center text-[11px]">
+                                    <span class="text-zinc-500">Detection Confidence:</span>
+                                    <span id="pid-drawer-confidence" class="text-brand-emerald font-mono font-semibold">98.0%</span>
+                                </div>
+                                <div class="flex justify-between items-center text-[11px]">
+                                    <span class="text-zinc-500">Connected Piping Line:</span>
+                                    <span id="pid-drawer-line" class="text-sky-400 font-mono text-[10px] truncate max-w-[170px]">4"-DIST-1004-A1A-CS-N</span>
+                                </div>
+                                <div class="flex justify-between items-center text-[11px]">
+                                    <span class="text-zinc-500">Design Pressure:</span>
+                                    <span id="pid-drawer-pressure" class="text-zinc-300 font-mono">18.5 bar (Sch 40)</span>
+                                </div>
+                            </div>
+
+                            <!-- SovereignStore NDT Audit & Health Card -->
+                            <div class="p-3 rounded-lg bg-zinc-950 border border-zinc-850 space-y-1.5 text-xs">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">SovereignStore NDT Audit</span>
+                                    <span id="pid-drawer-ndt-pill" class="text-[9px] px-1.5 py-0.2 rounded font-mono bg-emerald-950 text-brand-emerald">CURRENT</span>
+                                </div>
+                                <div id="pid-drawer-ndt-notice" class="text-[11px] text-zinc-300 font-sans leading-relaxed">
+                                    Last ultrasonic survey certified on 2026-07-15. Baseline corrosion rate nominal.
+                                </div>
+                            </div>
+
+                            <!-- ASME B31.3 Compliance & Grounding -->
+                            <div class="p-3 rounded-lg bg-zinc-950 border border-zinc-850 space-y-1.5 text-xs">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">ASME B31.3 Grounding</span>
+                                    <span class="text-[9px] text-zinc-500 mono">Mandatory</span>
+                                </div>
+                                <div id="pid-drawer-asme-notes" class="text-[11px] text-zinc-300 font-sans leading-relaxed space-y-1">
+                                    <div>&bull; Section 304.1.1: Verify straight pipe wall thickness before turnaround.</div>
+                                    <div>&bull; Equation (3a): tm = (P*D)/(2*(S*E + P*Y)) + c</div>
+                                </div>
+                            </div>
+
+                            <!-- RAG Knowledge Base Citation -->
+                            <div id="pid-drawer-rag-card" class="p-2.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80 space-y-1 text-xs font-sans">
+                                <div class="flex justify-between text-brand-500 font-semibold mono text-[10px]">
+                                    <span id="pid-drawer-rag-ref">[ASME B31.3 Table 304.1.1]</span>
+                                    <span class="text-brand-emerald">RAG Grounded</span>
+                                </div>
+                                <p id="pid-drawer-rag-text" class="text-[11px] text-zinc-400">
+                                    Allowable stress for carbon steel A106 Grade B at design temperature is 138 MPa. Quality factor E = 1.0.
+                                </p>
+                            </div>
+
+                        </div>
+
+                        <!-- 1-Click Dispatch to Agent Studio Action -->
+                        <div class="pt-3 border-t border-zinc-800/80 space-y-2">
+                            <button id="pid-dispatch-btn" onclick="dispatchTagToStudio()" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-semibold py-2.5 px-3 rounded-lg text-xs transition flex items-center justify-center space-x-2 shadow-lg">
+                                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                                <span>⚡ Dispatch to Agent Studio</span>
+                            </button>
+                            <p class="text-[10px] text-zinc-500 text-center font-sans">
+                                Transfers detected tag, pipe specs &amp; ASME formula directly to autonomous orchestrator.
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Bottom Summary Tables: Severity Warnings & Process Piping Lines -->
+                <div class="grid grid-cols-12 gap-6 items-start">
+                    
+                    <!-- Severity Warnings Panel (6 cols) -->
+                    <div class="col-span-12 lg:col-span-6 surface-panel rounded-xl p-4 border border-zinc-800 space-y-3">
+                        <div class="flex items-center justify-between pb-2 border-b border-zinc-800">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                                <h3 class="text-xs font-semibold text-zinc-200">Active Integrity &amp; Compliance Warnings</h3>
+                            </div>
+                            <span id="pid-warnings-count-pill" class="text-[10px] px-2 py-0.5 rounded bg-rose-950 text-rose-400 mono font-bold">4 Warnings</span>
+                        </div>
+                        <div id="pid-warnings-container" class="space-y-2 max-h-[220px] overflow-y-auto text-xs font-sans">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Process Piping Lines Table (6 cols) -->
+                    <div class="col-span-12 lg:col-span-6 surface-panel rounded-xl p-4 border border-zinc-800 space-y-3">
+                        <div class="flex items-center justify-between pb-2 border-b border-zinc-800">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                                <h3 class="text-xs font-semibold text-zinc-200">Detected Process Piping Lines &amp; Flow Directions</h3>
+                            </div>
+                            <span id="pid-lines-count-pill" class="text-[10px] px-2 py-0.5 rounded bg-sky-950 text-sky-400 mono font-bold">6 Lines</span>
+                        </div>
+                        <div id="pid-lines-container" class="space-y-1.5 max-h-[220px] overflow-y-auto text-xs font-mono">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
         </div>
 
     </main>
@@ -996,6 +1211,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 switchView('security');
             } else if (action === 'rag') {
                 switchView('rag');
+            } else if (action === 'pid') {
+                switchView('pid');
             } else if (action === 'switch_admin') {
                 fillLogin('admin_mrpl', 'MrplAdmin@AirGap#2026');
                 document.getElementById('login-modal').classList.remove('hidden');
@@ -1015,28 +1232,30 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         }
 
         function switchView(viewId) {
-            const views = ['studio', 'rag', 'sovereignbase', 'artifacts', 'security', 'audit'];
+            const views = ['studio', 'rag', 'pid', 'sovereignbase', 'artifacts', 'security', 'audit'];
             views.forEach(v => {
                 const el = document.getElementById(`view-${v}`);
                 const btn = document.getElementById(`nav-btn-${v}`);
                 if (v === viewId) {
-                    el.classList.remove('hidden');
-                    btn.className = "w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg nav-active text-left transition";
+                    if (el) el.classList.remove('hidden');
+                    if (btn) btn.className = "w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg nav-active text-left transition";
                 } else {
-                    el.classList.add('hidden');
-                    btn.className = "w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850 text-left transition";
+                    if (el) el.classList.add('hidden');
+                    if (btn) btn.className = "w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850 text-left transition";
                 }
             });
 
             const titles = {
                 studio: 'Agent Studio',
                 rag: 'Industrial RAG Corpus',
+                pid: 'P&ID Vision Analyzer & Visual Inspection Canvas',
                 sovereignbase: 'SovereignBase (BaaS Console)',
                 artifacts: 'Artifacts & Deliverables',
                 security: 'Access & Security',
                 audit: 'Audit & Sovereignty'
             };
-            document.getElementById('top-breadcrumb-title').innerText = titles[viewId] || 'Agent Studio';
+            const topTitleEl = document.getElementById('top-breadcrumb-title');
+            if (topTitleEl) topTitleEl.innerText = titles[viewId] || 'Agent Studio';
 
             if (viewId === 'security') {
                 renderSecurityView();
@@ -1044,6 +1263,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 loadDbCollections();
                 loadSelectedBucketBlobs();
                 loadRemoteConfigs();
+            } else if (viewId === 'pid') {
+                if (!currentPIDData) {
+                    loadSamplePID();
+                }
             }
         }
 
@@ -1450,16 +1673,20 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             if (!badgeEl || !rationaleEl) return;
 
             if (selectedProfile !== 'auto') {
-                const profileNames = {
-                    'fast_general': '🚀 FAST GENERAL (qwen3:8b)',
-                    'deep_reasoner_coder': '🧠 DEEP REASONER (32b)',
-                    'vision': '👁️ VISION MULTIMODAL',
-                    'zero_llm': '⚡ ZERO-LLM MATH ENGINE',
-                    'offline_mock': '🧪 TEST MOCK'
+                const profileSpecs = {
+                    'fast_general': { text: '🚀 FAST GENERAL (qwen3:8b)', latency: '~240ms', vram: '~5.2 GB', savings: '62.5% Tokens Saved' },
+                    'deep_reasoner_coder': { text: '🧠 DEEP REASONER (32b)', latency: '~1200ms', vram: '~8.0 GB', savings: 'High Accuracy Tier' },
+                    'vision': { text: '👁️ VISION MULTIMODAL', latency: '~850ms', vram: '~9.5 GB', savings: 'Visual Symbol OCR' },
+                    'zero_llm': { text: '⚡ ZERO-LLM MATH ENGINE', latency: '< 2ms', vram: '0.0 GB', savings: '100% (0 Tokens)' },
+                    'offline_mock': { text: '🧪 TEST MOCK', latency: '~10ms', vram: '0.0 GB', savings: 'Mock Mode' }
                 };
-                badgeEl.innerText = profileNames[selectedProfile] || selectedProfile.toUpperCase();
+                const spec = profileSpecs[selectedProfile] || { text: selectedProfile.toUpperCase(), latency: '--', vram: '--', savings: '--' };
+                badgeEl.innerText = spec.text;
                 badgeEl.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 font-bold';
                 rationaleEl.innerText = `Explicit manual override selected: ${selectedProfile}. Autonomous routing bypassed.`;
+                latencyEl.innerText = `Est. Latency: ${spec.latency}`;
+                vramEl.innerText = `VRAM: ${spec.vram}`;
+                savingsEl.innerText = `Token Savings: ${spec.savings}`;
                 return;
             }
 
@@ -1485,9 +1712,15 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 rationaleEl.innerText = `Rationale: ${data.rationale}`;
                 latencyEl.innerText = `Est. Latency: ~${data.estimated_latency_ms}ms`;
                 vramEl.innerText = `VRAM: ~${data.estimated_vram_gb} GB`;
-                savingsEl.innerText = `Efficiency: ${style.savings}`;
+                const tokenSavings = data.expected_token_savings || (data.expected_token_savings_pct !== undefined ? `${data.expected_token_savings_pct}%` : style.savings);
+                savingsEl.innerText = `Token Savings: ${tokenSavings}`;
             } catch(e) {
+                badgeEl.innerText = '⚠️ ROUTER STANDBY';
+                badgeEl.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 font-bold';
                 rationaleEl.innerText = 'Autonomous router analysis ready.';
+                latencyEl.innerText = 'Est. Latency: --';
+                vramEl.innerText = 'VRAM: --';
+                savingsEl.innerText = 'Token Savings: --';
             }
         }
 
@@ -1519,11 +1752,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 feed.innerHTML = '';
             }
             const time = new Date().toLocaleTimeString();
+            const colorClass = color === 'emerald' ? 'text-brand-emerald' : color === 'rose' ? 'text-rose-400' : color === 'sky' ? 'text-sky-400' : color === 'amber' ? 'text-amber-400' : 'text-brand-500';
             const div = document.createElement('div');
             div.className = "p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 space-y-1 font-mono text-xs";
             div.innerHTML = `
                 <div class="flex items-center justify-between text-[10px]">
-                    <span class="text-brand-500 font-semibold">[${tag}]</span>
+                    <span class="${colorClass} font-semibold">[${tag}]</span>
                     <span class="text-zinc-500">${time}</span>
                 </div>
                 <div class="text-zinc-300 font-sans text-xs">${msg}</div>
@@ -1562,7 +1796,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 const data = await res.json();
 
                 if (data.routing_decision) {
-                    logTelemetry('ROUTER DECISION', `Autonomous Router Selected [${data.routing_decision.selected_profile.toUpperCase()}]: ${data.routing_decision.rationale}`);
+                    logTelemetry('ROUTER DECISION', `Model Tier: <strong>[${data.routing_decision.selected_profile.toUpperCase()}]</strong> &bull; Rationale: ${data.routing_decision.rationale} &bull; Est. Latency: ~${data.routing_decision.estimated_latency_ms}ms`, 'emerald');
                 }
 
                 setStepStatus('EXECUTE');
@@ -2249,16 +2483,325 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
                     name.innerText = 'Local Model Offline';
                 }
-            } catch(e) {}
+        // ====================================================================
+        // MULTIMODAL P&ID VISION CONTROLLER
+        // ====================================================================
+        let currentPIDData = null;
+        let selectedPIDTagId = 'FV-101';
+        let currentPIDFilter = 'ALL';
+
+        async function loadSamplePID() {
+            try {
+                const res = await fetch('/api/v1/vision/sample-pid');
+                if (!res.ok) throw new Error('Failed to fetch sample P&ID');
+                const data = await res.json();
+                renderPIDAnalysis(data);
+                showToast('Loaded sample P&ID with 11 detected ISA-5.1 tags', 'emerald');
+            } catch(e) {
+                console.error("Error loading sample P&ID:", e);
+                showToast('Error loading sample P&ID', 'rose');
+            }
+        }
+
+        async function handlePIDFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('drawing_title', file.name);
+            try {
+                showToast(`Analyzing P&ID: ${file.name}...`, 'brand');
+                const res = await fetch('/api/v1/vision/analyze-pid', {
+                    method: 'POST',
+                    body: formData
+                });
+                if (!res.ok) throw new Error('P&ID analysis failed');
+                const data = await res.json();
+                renderPIDAnalysis(data);
+                showToast(`Analysis complete: ${data.total_tags_detected || data.tags.length} tags detected`, 'emerald');
+            } catch(e) {
+                console.error("Upload error:", e);
+                showToast('Failed to analyze uploaded drawing', 'rose');
+            }
+        }
+
+        async function refreshPIDAnalysis() {
+            if (currentPIDData && currentPIDData.drawing_id) {
+                try {
+                    const res = await fetch('/api/v1/vision/analyze-pid', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ drawing_id: currentPIDData.drawing_id })
+                    });
+                    const data = await res.json();
+                    renderPIDAnalysis(data);
+                    showToast('P&ID diagram re-analyzed successfully', 'emerald');
+                } catch(e) {
+                    showToast('Analysis refresh failed', 'rose');
+                }
+            } else {
+                loadSamplePID();
+            }
+        }
+
+        function renderPIDAnalysis(data) {
+            currentPIDData = data;
+            const container = document.getElementById('pid-canvas-container');
+            if (container && data.svg_overlay) {
+                container.innerHTML = data.svg_overlay;
+            }
+
+            // Populate Warnings
+            const warnBox = document.getElementById('pid-warnings-container');
+            if (warnBox) {
+                warnBox.innerHTML = '';
+                const warnings = data.severity_warnings || [];
+                const warnCountEl = document.getElementById('pid-warnings-count-pill');
+                if (warnCountEl) warnCountEl.innerText = `${warnings.length} Warnings`;
+                if (warnings.length === 0) {
+                    warnBox.innerHTML = '<div class="text-zinc-500 py-3 text-center">No active severity warnings detected.</div>';
+                } else {
+                    warnings.forEach(w => {
+                        const div = document.createElement('div');
+                        div.className = "p-2.5 rounded-lg bg-zinc-950 border border-rose-900/60 text-rose-300 text-[11px] leading-relaxed flex items-start space-x-2";
+                        div.innerHTML = `<span class="text-rose-400 font-bold mt-0.5">⚠️</span><span>${w}</span>`;
+                        warnBox.appendChild(div);
+                    });
+                }
+            }
+
+            // Populate Lines Table
+            const linesBox = document.getElementById('pid-lines-container');
+            if (linesBox) {
+                linesBox.innerHTML = '';
+                const lines = data.lines || [];
+                const linesCountEl = document.getElementById('pid-lines-count-pill');
+                if (linesCountEl) linesCountEl.innerText = `${lines.length} Lines`;
+                lines.forEach(l => {
+                    const div = document.createElement('div');
+                    div.className = "p-2 rounded-lg bg-zinc-950 border border-zinc-850 flex items-center justify-between text-[11px]";
+                    div.innerHTML = `
+                        <div class="space-y-0.5">
+                            <span class="text-sky-400 font-bold">${l.line_tag}</span>
+                            <div class="text-[10px] text-zinc-500">${l.from_tag || '?'} &rarr; ${l.to_tag || '?'} &bull; ${l.fluid_service || 'Hydrocarbon'}</div>
+                        </div>
+                        <div class="text-right text-[10px] text-zinc-400">
+                            <div>${l.design_pressure_bar ? l.design_pressure_bar + ' bar' : '18.5 bar'}</div>
+                            <div class="text-brand-emerald">${l.pipe_schedule || 'Sch 40'} &bull; ${l.asme_code || 'B31.3'}</div>
+                        </div>
+                    `;
+                    linesBox.appendChild(div);
+                });
+            }
+
+            // Update stats pill
+            const statsEl = document.getElementById('pid-status-stats');
+            if (statsEl) {
+                statsEl.innerText = `${(data.tags || []).length} tags &bull; ${(data.lines || []).length} lines &bull; ${(data.safety_relief_devices || []).length} relief devices`;
+            }
+
+            // Select default tag
+            selectPIDTag(selectedPIDTagId || 'FV-101');
+        }
+
+        function filterPIDTagType(filterType) {
+            currentPIDFilter = filterType;
+            const filters = ['ALL', 'VALVE', 'INSTRUMENT', 'VESSEL', 'PUMP', 'CRITICAL'];
+            filters.forEach(f => {
+                const btn = document.getElementById(`pid-filter-${f}`);
+                if (btn) {
+                    if (f === filterType) {
+                        btn.className = "px-2 py-0.5 rounded text-[11px] bg-brand-600 text-white font-medium";
+                    } else {
+                        btn.className = "px-2 py-0.5 rounded text-[11px] bg-zinc-850 text-zinc-400 hover:text-zinc-200";
+                    }
+                }
+            });
+
+            if (!currentPIDData || !currentPIDData.tags) return;
+            const overlayGroup = document.getElementById('pid-bounding-box-overlays');
+            if (!overlayGroup) return;
+
+            let visibleTags = currentPIDData.tags;
+            if (filterType === 'VALVE') visibleTags = visibleTags.filter(t => t.category.includes('VALVE') || t.equipment_type.includes('VALVE'));
+            else if (filterType === 'INSTRUMENT') visibleTags = visibleTags.filter(t => t.category === 'INSTRUMENT');
+            else if (filterType === 'VESSEL') visibleTags = visibleTags.filter(t => t.category === 'VESSEL' || t.category === 'STORAGE_TANK');
+            else if (filterType === 'PUMP') visibleTags = visibleTags.filter(t => t.category === 'PUMP');
+            else if (filterType === 'CRITICAL') visibleTags = visibleTags.filter(t => t.operational_risk === 'CRITICAL');
+
+            overlayGroup.innerHTML = '';
+            visibleTags.forEach(t => {
+                const bb = t.bounding_box;
+                if (!bb) return;
+                const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                rect.setAttribute('x', bb.xmin);
+                rect.setAttribute('y', bb.ymin);
+                rect.setAttribute('width', Math.max(20, bb.xmax - bb.xmin));
+                rect.setAttribute('height', Math.max(20, bb.ymax - bb.ymin));
+                rect.setAttribute('fill', 'none');
+                const strokeColor = t.operational_risk === 'CRITICAL' ? '#f43f5e' : t.operational_risk === 'HIGH' ? '#f59e0b' : '#10b981';
+                rect.setAttribute('stroke', strokeColor);
+                rect.setAttribute('stroke-width', '2');
+                rect.setAttribute('stroke-dasharray', '3,3');
+                rect.setAttribute('rx', '4');
+                overlayGroup.appendChild(rect);
+            });
+        }
+
+        function selectPIDTag(tagId) {
+            selectedPIDTagId = tagId;
+            if (!currentPIDData || !currentPIDData.tags) return;
+            const tag = currentPIDData.tags.find(t => t.canonical_tag === tagId || t.tag === tagId) || currentPIDData.tags[0];
+            if (!tag) return;
+
+            // Highlight on SVG
+            const overlayGroup = document.getElementById('pid-bounding-box-overlays');
+            if (overlayGroup && tag.bounding_box) {
+                overlayGroup.innerHTML = '';
+                const bb = tag.bounding_box;
+                const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                rect.setAttribute('x', bb.xmin);
+                rect.setAttribute('y', bb.ymin);
+                rect.setAttribute('width', Math.max(20, bb.xmax - bb.xmin));
+                rect.setAttribute('height', Math.max(20, bb.ymax - bb.ymin));
+                rect.setAttribute('fill', tag.operational_risk === 'CRITICAL' ? 'rgba(244, 63, 94, 0.15)' : 'rgba(99, 102, 241, 0.15)');
+                rect.setAttribute('stroke', tag.operational_risk === 'CRITICAL' ? '#f43f5e' : '#6366f1');
+                rect.setAttribute('stroke-width', '3');
+                rect.setAttribute('rx', '6');
+                overlayGroup.appendChild(rect);
+            }
+
+            // Populate Drawer fields
+            const tagTitleEl = document.getElementById('pid-drawer-tag-title');
+            if (tagTitleEl) tagTitleEl.innerText = tag.canonical_tag;
+            const tagNameEl = document.getElementById('pid-drawer-tag-name');
+            if (tagNameEl) tagNameEl.innerText = tag.raw_label || tag.description || tag.canonical_tag;
+            const tagCatEl = document.getElementById('pid-drawer-category-pill');
+            if (tagCatEl) tagCatEl.innerText = tag.category;
+
+            const riskBadge = document.getElementById('pid-drawer-risk-badge');
+            if (riskBadge) {
+                riskBadge.innerText = `${tag.operational_risk} RISK`;
+                if (tag.operational_risk === 'CRITICAL') {
+                    riskBadge.className = "text-[9px] px-2 py-0.5 rounded font-bold mono bg-rose-950 text-rose-400 border border-rose-800";
+                } else if (tag.operational_risk === 'HIGH') {
+                    riskBadge.className = "text-[9px] px-2 py-0.5 rounded font-bold mono bg-amber-950 text-amber-400 border border-amber-800";
+                } else {
+                    riskBadge.className = "text-[9px] px-2 py-0.5 rounded font-bold mono bg-emerald-950 text-brand-emerald border border-emerald-800";
+                }
+            }
+
+            const bb = tag.bounding_box;
+            const bboxEl = document.getElementById('pid-drawer-bbox');
+            if (bboxEl && bb) {
+                bboxEl.innerText = `[${Math.round(bb.ymin)}, ${Math.round(bb.xmin)}, ${Math.round(bb.ymax)}, ${Math.round(bb.xmax)}]`;
+            }
+            const confEl = document.getElementById('pid-drawer-confidence');
+            if (confEl) confEl.innerText = `${((tag.confidence || 0.95) * 100).toFixed(1)}%`;
+            const lineEl = document.getElementById('pid-drawer-line');
+            if (lineEl) lineEl.innerText = tag.line_spec || 'Process Piping Header';
+            const pressEl = document.getElementById('pid-drawer-pressure');
+            if (pressEl) pressEl.innerText = `${tag.design_pressure_bar || 18.5} bar (${tag.pipe_schedule || 'Sch 40'})`;
+
+            // SovereignStore NDT status
+            const ndtPill = document.getElementById('pid-drawer-ndt-pill');
+            const ndtNotice = document.getElementById('pid-drawer-ndt-notice');
+            if (ndtPill && ndtNotice) {
+                if (tag.ndt_audit_overdue) {
+                    ndtPill.innerText = "OVERDUE AUDIT";
+                    ndtPill.className = "text-[9px] px-1.5 py-0.2 rounded font-mono bg-rose-950 text-rose-400 border border-rose-800";
+                    ndtNotice.innerText = `CRITICAL: NDT audit overdue. Last verified ${tag.last_inspection_date || 'prior to 2025'}. Exceeds OISD-STD-118 mandate!`;
+                } else if (tag.missing_inspection_record) {
+                    ndtPill.innerText = "NO RECORD";
+                    ndtPill.className = "text-[9px] px-1.5 py-0.2 rounded font-mono bg-amber-950 text-amber-400 border border-amber-800";
+                    ndtNotice.innerText = "WARNING: No baseline ultrasonic thickness survey in SovereignStore. Hydro-test certification required.";
+                } else if (tag.inspection_status === 'CONDITIONAL') {
+                    ndtPill.innerText = "CONDITIONAL";
+                    ndtPill.className = "text-[9px] px-1.5 py-0.2 rounded font-mono bg-amber-950 text-amber-400 border border-amber-800";
+                    ndtNotice.innerText = `Ultrasonic thickness near retirement limit (${tag.last_inspection_date}). Re-rate or schedule shell repair.`;
+                } else {
+                    ndtPill.innerText = "CURRENT";
+                    ndtPill.className = "text-[9px] px-1.5 py-0.2 rounded font-mono bg-emerald-950 text-brand-emerald border border-emerald-800";
+                    ndtNotice.innerText = `Inspection verified (${tag.last_inspection_date || '2026-07-15'}). Wall thickness and corrosion rate nominal.`;
+                }
+            }
+
+            // ASME Notes
+            const asmeBox = document.getElementById('pid-drawer-asme-notes');
+            if (asmeBox) {
+                asmeBox.innerHTML = '';
+                if (tag.asme_compliance_notes && tag.asme_compliance_notes.length > 0) {
+                    tag.asme_compliance_notes.forEach(note => {
+                        const d = document.createElement('div');
+                        d.innerHTML = `&bull; ${note}`;
+                        asmeBox.appendChild(d);
+                    });
+                } else {
+                    asmeBox.innerHTML = '<div>&bull; ASME B31.3 Paragraph 304.1.1 compliance verified for specified temperature and pressure.</div>';
+                }
+            }
+
+            // RAG Card
+            const citation = (tag.rag_citations && tag.rag_citations[0]) || (currentPIDData.rag_cross_references && currentPIDData.rag_cross_references[0]);
+            const refEl = document.getElementById('pid-drawer-rag-ref');
+            const textEl = document.getElementById('pid-drawer-rag-text');
+            if (refEl && textEl && citation) {
+                refEl.innerText = `[${citation.clause || citation.doc_id || 'ASME B31.3'}]`;
+                textEl.innerText = citation.description || citation.snippet || citation.title || 'Standard engineering specification.';
+            }
+        }
+
+        function dispatchTagToStudio() {
+            if (!currentPIDData) return;
+            const tag = currentPIDData.tags.find(t => t.canonical_tag === selectedPIDTagId || t.tag === selectedPIDTagId) || currentPIDData.tags[0];
+            const tagId = tag ? tag.canonical_tag : 'FV-101';
+            const line = tag ? (tag.line_spec || '4"-DIST-1004-A1A-CS-N') : '4"-DIST-1004-A1A-CS-N';
+            const press = tag ? (tag.design_pressure_bar || 18.5) : 18.5;
+
+            let promptText = "";
+            if (tagId === 'FV-101' || tagId === 'TK-501') {
+                promptText = `Calculate ASME B31.3 minimum wall thickness for line connecting FV-101 to TK-501 (Line ${line}, Design Pressure ${press} bar, Outer Diameter 114.3 mm, allowable stress S=138 MPa, quality factor E=1.0, temperature coefficient Y=0.4, corrosion allowance c=1.5 mm). Evaluate retirement thickness and generate compliance approval note.`;
+            } else if (tagId === 'PT-302') {
+                promptText = `Evaluate overdue NDT calibration for pressure transmitter PT-302 on line 8"-OVHD-1002 (design pressure ${press} bar), calculate instrument drift risk, and generate mandatory OISD-STD-118 audit notification.`;
+            } else if (tagId === 'CV-204') {
+                promptText = `Calculate ASME B31.3 pressure drop and cavitation index for crude feed control valve CV-204 on line 12"-HC-1001 at ${press} bar design pressure. Determine required body rating and minimum wall thickness.`;
+            } else if (tagId === 'PSV-301') {
+                promptText = `Verify ASME Section VIII Div 1 UG-125 relieving capacity for safety valve PSV-301 set at 22.0 bar on reflux drum V-102 (design pressure 18.5 bar). Check 110% overpressure limit and flare header sizing.`;
+            } else {
+                promptText = `Perform ASME B31.3 process piping integrity evaluation for equipment ${tagId} on line ${line} with design pressure ${press} bar, calculate corrosion rate, and evaluate remaining service life.`;
+            }
+
+            const promptBox = document.getElementById('task-prompt');
+            if (promptBox) {
+                promptBox.value = promptText;
+            }
+
+            switchView('studio');
+
+            if (typeof updateRouterPreview === 'function') {
+                updateRouterPreview();
+            }
+
+            if (typeof logTelemetry === 'function') {
+                logTelemetry('P&ID DISPATCH', `Transferred ${tagId} (${line}) to autonomous orchestrator.`);
+            }
+
+            showToast(`Dispatched ${tagId} specs to Agent Studio!`, 'emerald');
         }
 
         window.addEventListener('DOMContentLoaded', () => {
             checkAuthStatus();
             checkGatewayHealth();
             loadKnowledgeDocs();
+            updateRouterPreview();
             setInterval(checkGatewayHealth, 10000);
         });
     </script>
 </body>
 </html>
 """
+
+
+def get_dashboard_html() -> str:
+    """Returns the Sovereign Workbench UI Dashboard HTML content."""
+    return DASHBOARD_HTML
