@@ -186,7 +186,7 @@ class RefineryTagNormalizer:
             (?P<prefix>ESD[-_]XV|ESD[-_]SDV|PSV|PRV|TSV|MOV|GOV|FCV|PCV|TCV|LCV|FIC|PIC|TIC|LIC|AIC|FT|PT|TT|LT|AT|ZT|HV|BV|NRV|CKV|GV|GLV|CV|FV|PV|TV|LV|CMP|COMP|HEX|DRUM|SEP|PMP|FURN|REACT|FLR|TK|FB|ST|SP|STR|FLT|K|V|E|C|P|F|R|T|D|H|B) # Prefix
             [-_ ]*
             (?P<num>[0-9OISBZolsb|]{2,5}) # Numbers (potentially OCR degraded)
-            (?:[-_ ]*(?P<suffix>[A-Za-z]))? # Suffix Train
+            (?:[-_ /]*(?P<suffix>[A-Za-z]))? # Suffix Train
             (?![a-zA-Z0-9])
             """,
             re.VERBOSE | re.IGNORECASE,
@@ -261,6 +261,35 @@ class RefineryTagNormalizer:
                 ocr_repaired=bool(rep_logs or canon != clean_raw),
                 repair_log=logs,
                 synonyms=[canon, canon.replace("-", ""), f"OISD-{rep_num}", f"OISD-STD-{rep_num}"],
+            )
+
+        # Check for ASME / ANSI / API standard codes (e.g. ASME B31.3, B16.5, B16.34)
+        if re.search(r'\b(?:ASME|ANSI|API)\s*B\s*(?:16|31|73)(?:\.\d+)?\b', clean_raw, re.IGNORECASE) or re.search(r'\bB\s*(?:16|31|73)\.\d+\b', clean_raw, re.IGNORECASE):
+            return NormalizedEquipmentTag(
+                raw_tag=raw_tag,
+                canonical_tag=clean_raw.upper(),
+                prefix="ASME-B",
+                sequence_number="",
+                category=EquipmentCategory.UNKNOWN,
+                standard_name=f"Engineering Standard {clean_raw}",
+                ocr_repaired=False,
+                repair_log=["Identified as ASME/ANSI B-series standard, not equipment tag"],
+                synonyms=[clean_raw],
+            )
+
+        # Check for chemical formulas & utility fluid services (e.g. H2S, H2O, CO2, SO2, NO2, NH3, LPG, AMINE, BFW)
+        chem_set = {"H2S", "H2O", "CO2", "SO2", "NO2", "NH3", "CH4", "C2H6", "C3H8", "C4H10", "LPG", "AMINE", "BFW"}
+        if clean_raw.upper() in chem_set or re.match(r'^(?:H2S|H2O|CO2|SO2|NO2|NH3)\b', clean_raw, re.IGNORECASE):
+            return NormalizedEquipmentTag(
+                raw_tag=raw_tag,
+                canonical_tag=clean_raw.upper(),
+                prefix="CHEM",
+                sequence_number="",
+                category=EquipmentCategory.UNKNOWN,
+                standard_name=f"Chemical Compound / Fluid Service {clean_raw}",
+                ocr_repaired=False,
+                repair_log=["Identified as chemical formula/fluid service, not equipment tag"],
+                synonyms=[clean_raw],
             )
 
         # Match against equipment tag regex
@@ -426,9 +455,33 @@ class RefineryTagNormalizer:
             return []
         found_tags: Dict[str, NormalizedEquipmentTag] = {}
         for match in self.tag_regex.finditer(text):
+            start = match.start()
+            end = match.end()
+
+            # Ignore engineering standards where prefix 'B' is followed by decimal (e.g. B31.3, B16.5)
+            pref = (match.group("prefix") or "").upper()
+            if pref == "B" and end < len(text) and text[end] == "." and end + 1 < len(text) and text[end + 1].isdigit():
+                continue
+
+            # Ignore when preceded by ASME, ANSI, or ISO standards prefix
+            preceding_context = text[max(0, start - 15):start].upper()
+            if any(std in preceding_context for std in ["ASME", "ANSI", "ISO"]):
+                if pref in ["B", "P"]:
+                    continue
+
+            # Ignore chemical formulas and utility fluid service codes (e.g. H2S, H2O, CO2, SO2, NO2, NH3, LPG, AMINE, BFW)
             raw = match.group(0)
+            raw_upper = raw.upper().strip()
+            chem_set = {"H2S", "H2O", "CO2", "SO2", "NO2", "NH3", "CH4", "C2H6", "C3H8", "C4H10", "LPG", "AMINE", "BFW"}
+            if raw_upper in chem_set or re.match(r'^(?:H2S|H2O|CO2|SO2|NO2|NH3)(?:[-_ /]|$)', raw_upper):
+                continue
+            # Ignore if matched as a fluid service code in a line spec (e.g. "4\"-H2S-2001" or "6\"-CO2-1002")
+            if preceding_context.endswith('"') or preceding_context.endswith('"-') or preceding_context.endswith('NB') or preceding_context.endswith('DN'):
+                if any(c in raw_upper for c in ["H2S", "CO2", "H2O", "SO2", "NO2", "NH3", "LPG", "AMINE", "BFW", "CW", "STM"]):
+                    continue
+
             norm = self.normalize_tag(raw)
-            if norm.canonical_tag and norm.canonical_tag not in found_tags:
+            if norm.canonical_tag and norm.category != EquipmentCategory.UNKNOWN and norm.canonical_tag not in found_tags:
                 found_tags[norm.canonical_tag] = norm
         return list(found_tags.values())
 

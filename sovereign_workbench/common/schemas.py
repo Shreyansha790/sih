@@ -918,6 +918,7 @@ class DetectedLineSpec(BaseModel):
     design_pressure_bar: Optional[float] = None
     fluid_service: Optional[str] = None
     piping_spec: Optional[str] = None
+    insulation_type: Optional[str] = None
     flow_direction: str = "FORWARD"
     flow_arrow: bool = True
     asme_code: str = "ASME B31.3"

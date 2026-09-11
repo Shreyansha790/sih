@@ -548,6 +548,119 @@ class TestAutonomousModelRouterUnit(unittest.TestCase):
             self.assertEqual(decision.selected_profile, ModelProfile.FAST_GENERAL)
             self.assertFalse(decision.is_zero_llm)
 
+    def test_adversarial_round3_hardened_edge_cases(self):
+        """
+        Review Round 3 adversarial tests:
+        1. Scientific notation in unit conversions (1e5 psi to bar) without regex range crash.
+        2. ASME queries containing 'piping code' must resolve to ZERO_LLM rather than FAST_GENERAL.
+        3. Parenthesized parameter aliases (P), (D), (S), (t), (t1), (t2) in ASME, Barlow, and corrosion.
+        4. Barlow hoop stress calculation (P, D, t -> S).
+        5. API 570 Remaining service life calculation.
+        6. Standalone mathematical constants (pi, e).
+        7. Custom hydrostatic test factor (e.g. factor 1.3).
+        """
+        # 1. Scientific notation conversion
+        req_sci = GatewayRequest(
+            messages=[GatewayMessage(role=MessageRole.USER, content="convert 1e5 psi to bar")],
+            profile=ModelProfile.AUTO,
+        )
+        dec_sci = self.router.route(req_sci)
+        self.assertEqual(dec_sci.selected_profile, ModelProfile.ZERO_LLM)
+        resp_sci = self.gateway.route_and_generate_sync(req_sci)
+        self.assertEqual(resp_sci.profile_used, ModelProfile.ZERO_LLM)
+        self.assertIn("BAR", resp_sci.content)
+
+        # 2. 'piping code' in ASME query resolves to ZERO_LLM
+        req_code = GatewayRequest(
+            messages=[GatewayMessage(role=MessageRole.USER, content="Calculate ASME B31.3 piping code wall thickness: P=2.5, D=219.1, S=138")],
+            profile=ModelProfile.AUTO,
+        )
+        dec_code = self.router.route(req_code)
+        self.assertEqual(dec_code.selected_profile, ModelProfile.ZERO_LLM)
+
+        # 3. Parenthesized parameter aliases
+        req_paren = GatewayRequest(
+            messages=[GatewayMessage(
+                role=MessageRole.USER,
+                content="Calculate ASME B31.3 wall thickness: design pressure (P) = 2.5 bar, outside diameter (D) = 219.1 mm, allowable stress (S) = 138 MPa"
+            )],
+            profile=ModelProfile.AUTO,
+        )
+        dec_paren = self.router.route(req_paren)
+        self.assertEqual(dec_paren.selected_profile, ModelProfile.ZERO_LLM)
+
+        # 4. Barlow pressure with parenthesized aliases
+        req_barlow_p = GatewayRequest(
+            messages=[GatewayMessage(
+                role=MessageRole.USER,
+                content="Calculate Barlow pressure for allowable stress (S) = 138 MPa, wall thickness (t) = 8.18 mm, outside diameter (D) = 219.1 mm"
+            )],
+            profile=ModelProfile.AUTO,
+        )
+        dec_barlow_p = self.router.route(req_barlow_p)
+        self.assertEqual(dec_barlow_p.selected_profile, ModelProfile.ZERO_LLM)
+
+        # 5. Barlow stress calculation
+        req_barlow_s = GatewayRequest(
+            messages=[GatewayMessage(
+                role=MessageRole.USER,
+                content="calculate barlow stress for P=10.3, D=219.1, t=8.18"
+            )],
+            profile=ModelProfile.AUTO,
+        )
+        dec_barlow_s = self.router.route(req_barlow_s)
+        self.assertEqual(dec_barlow_s.selected_profile, ModelProfile.ZERO_LLM)
+        resp_barlow_s = self.gateway.route_and_generate_sync(req_barlow_s)
+        self.assertIn("137.9419", resp_barlow_s.content)
+
+        # 6. Corrosion rate with parenthesized aliases
+        req_corr = GatewayRequest(
+            messages=[GatewayMessage(
+                role=MessageRole.USER,
+                content="Calculate corrosion rate: nominal thickness (t1) = 12.0 mm, actual thickness (t2) = 10.0 mm over 4 years"
+            )],
+            profile=ModelProfile.AUTO,
+        )
+        dec_corr = self.router.route(req_corr)
+        self.assertEqual(dec_corr.selected_profile, ModelProfile.ZERO_LLM)
+
+        # 7. Remaining service life
+        req_rl = GatewayRequest(
+            messages=[GatewayMessage(
+                role=MessageRole.USER,
+                content="calculate remaining life: current thickness = 8.0 mm, retirement thickness = 6.0 mm, corrosion rate = 0.2"
+            )],
+            profile=ModelProfile.AUTO,
+        )
+        dec_rl = self.router.route(req_rl)
+        self.assertEqual(dec_rl.selected_profile, ModelProfile.ZERO_LLM)
+        resp_rl = self.gateway.route_and_generate_sync(req_rl)
+        self.assertIn("10.0 years", resp_rl.content)
+
+        # 8. Standalone math constants
+        for c_query, exp_start in [("calculate pi", "3.14159"), ("what is e?", "2.71828")]:
+            req_c = GatewayRequest(
+                messages=[GatewayMessage(role=MessageRole.USER, content=c_query)],
+                profile=ModelProfile.AUTO,
+            )
+            dec_c = self.router.route(req_c)
+            self.assertEqual(dec_c.selected_profile, ModelProfile.ZERO_LLM, f"Failed for {c_query}")
+            resp_c = self.gateway.route_and_generate_sync(req_c)
+            self.assertTrue(resp_c.content.startswith(exp_start), f"Expected {exp_start}, got {resp_c.content}")
+
+        # 9. Custom hydrostatic test factor
+        req_hf = GatewayRequest(
+            messages=[GatewayMessage(
+                role=MessageRole.USER,
+                content="calculate hydrotest pressure for 20 bar factor 1.3"
+            )],
+            profile=ModelProfile.AUTO,
+        )
+        dec_hf = self.router.route(req_hf)
+        self.assertEqual(dec_hf.selected_profile, ModelProfile.ZERO_LLM)
+        resp_hf = self.gateway.route_and_generate_sync(req_hf)
+        self.assertIn("26.0", resp_hf.content)
+
 
 if __name__ == "__main__":
     unittest.main()

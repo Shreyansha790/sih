@@ -277,6 +277,8 @@ class ZeroLLMEngine:
         # Check percentage pattern like "15% of 200" or "what is 20% of 1500"
         if re.search(r"\b\d+(?:\.\d+)?\s*(?:%|percent)\s+of\s+\d+(?:\.\d+)?", p_clean, re.IGNORECASE):
             return True
+        if p_norm.strip().lower() in ALLOWED_MATH_CONSTANTS:
+            return True
         if re.match(r"^[\d\.\s\+\-\*\/\(\)\^\%]+$", p_norm) and any(op in p_norm for op in "+-*/^%"):
             return True
         return False

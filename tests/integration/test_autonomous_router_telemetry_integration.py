@@ -261,6 +261,42 @@ class TestAutonomousRouterTelemetryIntegration(unittest.TestCase):
         self.assertEqual(resp_vision.status_code, 200)
         self.assertEqual(resp_vision.json()["selected_profile"], "vision")
 
+    def test_route_preview_round3_hardened_endpoints(self):
+        """Review Round 3: Route preview endpoints for scientific notation, piping code, Barlow stress, and remaining life."""
+        # 1. Scientific notation unit conversion
+        resp1 = self.client.post("/api/v1/gateway/route-preview", json={"query": "convert 1e5 psi to bar"})
+        self.assertEqual(resp1.status_code, 200)
+        self.assertEqual(resp1.json()["selected_profile"], "zero_llm")
+
+        # 2. Piping code in ASME query
+        resp2 = self.client.post(
+            "/api/v1/gateway/route-preview",
+            json={"query": "Calculate ASME B31.3 piping code wall thickness: P=2.5, D=219.1, S=138"}
+        )
+        self.assertEqual(resp2.status_code, 200)
+        self.assertEqual(resp2.json()["selected_profile"], "zero_llm")
+
+        # 3. Barlow stress
+        resp3 = self.client.post(
+            "/api/v1/gateway/route-preview",
+            json={"query": "calculate barlow stress for P=10.3, D=219.1, t=8.18"}
+        )
+        self.assertEqual(resp3.status_code, 200)
+        self.assertEqual(resp3.json()["selected_profile"], "zero_llm")
+
+        # 4. Remaining service life
+        resp4 = self.client.post(
+            "/api/v1/gateway/route-preview",
+            json={"query": "calculate remaining life: current thickness = 8.0 mm, retirement thickness = 6.0 mm, corrosion rate = 0.2"}
+        )
+        self.assertEqual(resp4.status_code, 200)
+        self.assertEqual(resp4.json()["selected_profile"], "zero_llm")
+
+        # 5. Standalone pi constant
+        resp5 = self.client.post("/api/v1/gateway/route-preview", json={"query": "calculate pi"})
+        self.assertEqual(resp5.status_code, 200)
+        self.assertEqual(resp5.json()["selected_profile"], "zero_llm")
+
 
 if __name__ == "__main__":
     unittest.main()

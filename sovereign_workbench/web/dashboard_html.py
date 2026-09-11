@@ -2629,15 +2629,18 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             else if (filterType === 'PUMP') visibleTags = visibleTags.filter(t => t.category === 'PUMP');
             else if (filterType === 'CRITICAL') visibleTags = visibleTags.filter(t => t.operational_risk === 'CRITICAL');
 
+            const scaleX = (currentPIDData.image_width || 1000) / 1000.0;
+            const scaleY = (currentPIDData.image_height || 1000) / 1000.0;
+
             overlayGroup.innerHTML = '';
             visibleTags.forEach(t => {
                 const bb = t.bounding_box;
                 if (!bb) return;
                 const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-                rect.setAttribute('x', bb.xmin);
-                rect.setAttribute('y', bb.ymin);
-                rect.setAttribute('width', Math.max(20, bb.xmax - bb.xmin));
-                rect.setAttribute('height', Math.max(20, bb.ymax - bb.ymin));
+                rect.setAttribute('x', bb.xmin * scaleX);
+                rect.setAttribute('y', bb.ymin * scaleY);
+                rect.setAttribute('width', Math.max(20, (bb.xmax - bb.xmin) * scaleX));
+                rect.setAttribute('height', Math.max(20, (bb.ymax - bb.ymin) * scaleY));
                 rect.setAttribute('fill', 'none');
                 const strokeColor = t.operational_risk === 'CRITICAL' ? '#f43f5e' : t.operational_risk === 'HIGH' ? '#f59e0b' : '#10b981';
                 rect.setAttribute('stroke', strokeColor);
@@ -2658,12 +2661,14 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             const overlayGroup = document.getElementById('pid-bounding-box-overlays');
             if (overlayGroup && tag.bounding_box) {
                 overlayGroup.innerHTML = '';
+                const scaleX = (currentPIDData.image_width || 1000) / 1000.0;
+                const scaleY = (currentPIDData.image_height || 1000) / 1000.0;
                 const bb = tag.bounding_box;
                 const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-                rect.setAttribute('x', bb.xmin);
-                rect.setAttribute('y', bb.ymin);
-                rect.setAttribute('width', Math.max(20, bb.xmax - bb.xmin));
-                rect.setAttribute('height', Math.max(20, bb.ymax - bb.ymin));
+                rect.setAttribute('x', bb.xmin * scaleX);
+                rect.setAttribute('y', bb.ymin * scaleY);
+                rect.setAttribute('width', Math.max(20, (bb.xmax - bb.xmin) * scaleX));
+                rect.setAttribute('height', Math.max(20, (bb.ymax - bb.ymin) * scaleY));
                 rect.setAttribute('fill', tag.operational_risk === 'CRITICAL' ? 'rgba(244, 63, 94, 0.15)' : 'rgba(99, 102, 241, 0.15)');
                 rect.setAttribute('stroke', tag.operational_risk === 'CRITICAL' ? '#f43f5e' : '#6366f1');
                 rect.setAttribute('stroke-width', '3');
@@ -2759,14 +2764,16 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             const press = tag ? (tag.design_pressure_bar || 18.5) : 18.5;
 
             let promptText = "";
-            if (tagId === 'FV-101' || tagId === 'TK-501') {
+            if (tagId === 'FV-101' || tagId.startsWith('TK-501') || tagId.startsWith('FV-101')) {
                 promptText = `Calculate ASME B31.3 minimum wall thickness for line connecting FV-101 to TK-501 (Line ${line}, Design Pressure ${press} bar, Outer Diameter 114.3 mm, allowable stress S=138 MPa, quality factor E=1.0, temperature coefficient Y=0.4, corrosion allowance c=1.5 mm). Evaluate retirement thickness and generate compliance approval note.`;
-            } else if (tagId === 'PT-302') {
-                promptText = `Evaluate overdue NDT calibration for pressure transmitter PT-302 on line 8"-OVHD-1002 (design pressure ${press} bar), calculate instrument drift risk, and generate mandatory OISD-STD-118 audit notification.`;
-            } else if (tagId === 'CV-204') {
-                promptText = `Calculate ASME B31.3 pressure drop and cavitation index for crude feed control valve CV-204 on line 12"-HC-1001 at ${press} bar design pressure. Determine required body rating and minimum wall thickness.`;
-            } else if (tagId === 'PSV-301') {
-                promptText = `Verify ASME Section VIII Div 1 UG-125 relieving capacity for safety valve PSV-301 set at 22.0 bar on reflux drum V-102 (design pressure 18.5 bar). Check 110% overpressure limit and flare header sizing.`;
+            } else if (tagId.startsWith('PT-302')) {
+                promptText = `Evaluate overdue NDT calibration for pressure transmitter ${tagId} on line 8"-OVHD-1002 (design pressure ${press} bar), calculate instrument drift risk, and generate mandatory OISD-STD-118 audit notification.`;
+            } else if (tagId.startsWith('CV-204')) {
+                promptText = `Calculate ASME B31.3 pressure drop and cavitation index for crude feed control valve ${tagId} on line 12"-HC-1001 at ${press} bar design pressure. Determine required body rating and minimum wall thickness.`;
+            } else if (tagId.startsWith('PSV-301')) {
+                promptText = `Verify ASME Section VIII Div 1 UG-125 relieving capacity for safety valve ${tagId} set at 22.0 bar on reflux drum V-102 (design pressure 18.5 bar). Check 110% overpressure limit and flare header sizing.`;
+            } else if (tagId.startsWith('V-102')) {
+                promptText = `Perform ASME Sec VIII Div 1 UG-27 and ASME B31.3 wall thickness and remaining service life evaluation for overhead reflux drum ${tagId} on line ${line} at ${press} bar design pressure.`;
             } else {
                 promptText = `Perform ASME B31.3 process piping integrity evaluation for equipment ${tagId} on line ${line} with design pressure ${press} bar, calculate corrosion rate, and evaluate remaining service life.`;
             }

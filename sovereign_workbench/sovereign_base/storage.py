@@ -57,6 +57,11 @@ class Bucket:
         # Write binary file
         with open(target_path, "wb") as f:
             f.write(data)
+            f.flush()
+            try:
+                os.fsync(f.fileno())
+            except OSError:
+                pass
 
         meta = BlobMetadata(
             name=safe_name,
@@ -72,6 +77,11 @@ class Bucket:
         meta_path = f"{target_path}.meta.json"
         with open(meta_path, "w", encoding="utf-8") as f:
             f.write(meta.model_dump_json(indent=2))
+            f.flush()
+            try:
+                os.fsync(f.fileno())
+            except OSError:
+                pass
 
         logger.info(f"Uploaded blob '{safe_name}' to bucket '{self.name}' ({len(data)} bytes, SHA-256: {sha256_hex[:8]}).")
         return meta
@@ -128,10 +138,16 @@ class Bucket:
 
         deleted = False
         if os.path.exists(target_path):
-            os.remove(target_path)
-            deleted = True
+            try:
+                os.remove(target_path)
+                deleted = True
+            except FileNotFoundError:
+                deleted = True
         if os.path.exists(meta_path):
-            os.remove(meta_path)
+            try:
+                os.remove(meta_path)
+            except FileNotFoundError:
+                pass
 
         return deleted
 

@@ -149,6 +149,27 @@ def calculate_barlow_thickness(
     }
 
 
+def calculate_barlow_stress(
+    internal_pressure: float,
+    outside_diameter: float,
+    wall_thickness: float,
+) -> Dict[str, Any]:
+    """
+    Calculates circumferential hoop stress using Barlow's Formula:
+    S = (P * D) / (2 * t)
+    """
+    if wall_thickness <= 0:
+        raise ZeroDivisionError("Wall thickness must be greater than zero.")
+    s = (internal_pressure * outside_diameter) / (2.0 * wall_thickness)
+    return {
+        "internal_pressure_P": internal_pressure,
+        "outside_diameter_D": outside_diameter,
+        "wall_thickness_t": wall_thickness,
+        "allowable_stress_S": round(s, 4),
+        "formula": "S = (P * D) / (2 * t)",
+    }
+
+
 def calculate_corrosion_rate(
     initial_thickness: float,
     measured_thickness: float,
@@ -169,6 +190,29 @@ def calculate_corrosion_rate(
         "metal_loss": round(metal_loss, 4),
         "corrosion_rate": round(cr, 4),
         "formula": "CR = (t_initial - t_measured) / years",
+    }
+
+
+def calculate_remaining_service_life(
+    current_thickness: float,
+    retirement_thickness: float,
+    corrosion_rate: float,
+) -> Dict[str, Any]:
+    """
+    Calculates remaining service life per API 570:
+    RL = (t_current - t_retirement) / CR
+    """
+    if corrosion_rate <= 0:
+        raise ValueError("Corrosion rate must be positive.")
+    metal_available = current_thickness - retirement_thickness
+    rl = metal_available / corrosion_rate
+    return {
+        "current_thickness": current_thickness,
+        "retirement_thickness": retirement_thickness,
+        "corrosion_rate": corrosion_rate,
+        "metal_available": round(metal_available, 4),
+        "remaining_life_years": round(rl, 2),
+        "formula": "RL = (t_current - t_retirement) / CR",
     }
 
 
@@ -221,10 +265,12 @@ EXTENDED_MATH_FUNCS.update({
     "hydro_test": lambda p, factor=1.5: round(p * factor, 4),
     "barlow_p": lambda s, t, d: round((2.0 * s * t) / d, 4) if d > 0 else 0.0,
     "barlow_t": lambda p, d, s: round((p * d) / (2.0 * s), 4) if s > 0 else 0.0,
+    "barlow_s": lambda p, d, t: round((p * d) / (2.0 * t), 4) if t > 0 else 0.0,
     "asme_b31_3": lambda p, d, s, e=1.0, y=0.4, c=0.0: round(
         (p * d) / (2.0 * (s * e + p * y)) + c, 4
     ),
     "corrosion_rate": lambda init_t, meas_t, yrs: round((init_t - meas_t) / yrs, 4) if yrs > 0 else 0.0,
+    "remaining_life": lambda cur_t, ret_t, cr: round((cur_t - ret_t) / cr, 2) if cr > 0 else 0.0,
 })
 
 
@@ -302,36 +348,41 @@ def evaluate_zero_llm_fast_path(prompt: str) -> Optional[DeterministicResult]:
     p_lower = p.lower()
     start_time = time.perf_counter()
 
-    # 1. Unit Conversions: e.g. "convert 50 bar to mpa", "100 mm to inch", "convert -40 c to f"
-    conv_pattern = r"(?:convert\s+)?([+-−–]?\d+(?:\.\d+)?)\s*(?:°|deg(?:ree)?s?\s+)?(bar|mpa|psi|mm|inch|inches|c|f|celsius|fahrenheit)\s+(?:to|into|in)\s+(?:°|deg(?:ree)?s?\s+)?(bar|mpa|psi|mm|inch|inches|c|f|celsius|fahrenheit)"
+    # 1. Unit Conversions: e.g. "convert 50 bar to mpa", "100 mm to inch", "convert -40 c to f", "convert 1e5 psi to bar"
+    conv_pattern = r"(?:convert\s+)?([-+−–]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)\s*(?:°|deg(?:ree)?s?\s+)?(bar|mpa|psi|mm|inch|inches|c|f|celsius|fahrenheit)\s+(?:to|into|in)\s+(?:°|deg(?:ree)?s?\s+)?(bar|mpa|psi|mm|inch|inches|c|f|celsius|fahrenheit)"
     conv_match = re.search(conv_pattern, p_lower)
     if conv_match:
         val_str, u_from, u_to = conv_match.groups()
         val_str = val_str.replace("−", "-").replace("–", "-")
-        val = float(val_str)
-        # Normalize unit names
-        norm_map = {"inches": "inch", "celsius": "c", "fahrenheit": "f"}
-        u_from = norm_map.get(u_from, u_from)
-        u_to = norm_map.get(u_to, u_to)
+        try:
+            val = float(val_str)
+        except ValueError:
+            val = None
 
-        conv_key = f"{u_from}_to_{u_to}"
-        # Map aliases
-        if conv_key == "c_to_f":
-            conv_key = "celsius_to_fahrenheit"
-        elif conv_key == "f_to_c":
-            conv_key = "fahrenheit_to_celsius"
+        if val is not None:
+            # Normalize unit names
+            norm_map = {"inches": "inch", "celsius": "c", "fahrenheit": "f"}
+            u_from = norm_map.get(u_from, u_from)
+            u_to = norm_map.get(u_to, u_to)
 
-        if conv_key in UNIT_CONVERSIONS:
-            converted = UNIT_CONVERSIONS[conv_key](val)
-            unit_label = u_to.upper() if u_to in ("bar", "mpa", "psi", "c", "f") else u_to
-            res_str = f"{converted} {unit_label}"
-            return DeterministicResult(
-                handled=True,
-                result_value=converted,
-                result_str=res_str,
-                method=f"deterministic_conversion_{conv_key}",
-                latency_ms=round((time.perf_counter() - start_time) * 1000.0, 3),
-            )
+            conv_key = f"{u_from}_to_{u_to}"
+            # Map aliases
+            if conv_key == "c_to_f":
+                conv_key = "celsius_to_fahrenheit"
+            elif conv_key == "f_to_c":
+                conv_key = "fahrenheit_to_celsius"
+
+            if conv_key in UNIT_CONVERSIONS:
+                converted = UNIT_CONVERSIONS[conv_key](val)
+                unit_label = u_to.upper() if u_to in ("bar", "mpa", "psi", "c", "f") else u_to
+                res_str = f"{converted} {unit_label}"
+                return DeterministicResult(
+                    handled=True,
+                    result_value=converted,
+                    result_str=res_str,
+                    method=f"deterministic_conversion_{conv_key}",
+                    latency_ms=round((time.perf_counter() - start_time) * 1000.0, 3),
+                )
 
     # 1b. Percentage Calculations: e.g. "calculate 15% of 200", "what is 20% of 1500", "15% of 200"
     pct_match = re.search(
@@ -360,10 +411,12 @@ def evaluate_zero_llm_fast_path(prompt: str) -> Optional[DeterministicResult]:
         if p_match:
             p_design = float(p_match.group(1))
             unit_str = p_match.group(2) or ""
-            res = calculate_hydrostatic_test_pressure(p_design)
+            factor_match = re.search(r"(?:test\s+)?(?:factor|multiplier)" + r"(?:\s*[:=]\s*|\s+(?:is|of|equal\s*to|=)\s*|\s*)" + r"(\d+(?:\.\d+)?)", p_lower)
+            test_factor = float(factor_match.group(1)) if factor_match else 1.5
+            res = calculate_hydrostatic_test_pressure(p_design, factor=test_factor)
             p_test = res["hydrostatic_test_pressure"]
             unit_display = f" {unit_str.upper()}" if unit_str else ""
-            res_str = f"Hydrostatic Test Pressure: {p_test}{unit_display} (1.5 * {p_design}{unit_display})"
+            res_str = f"Hydrostatic Test Pressure: {p_test}{unit_display} ({test_factor} * {p_design}{unit_display})"
             return DeterministicResult(
                 handled=True,
                 result_value=p_test,
@@ -372,12 +425,13 @@ def evaluate_zero_llm_fast_path(prompt: str) -> Optional[DeterministicResult]:
                 latency_ms=round((time.perf_counter() - start_time) * 1000.0, 3),
             )
 
-    # Flexible parameter separator pattern: handles ':', '=', 'is', 'of', 'equal to', or space
-    _SEP = r"(?:\s*[:=]\s*|\s+(?:is|of|equal\s*to|=)\s*|\s*)"
+    # Flexible parameter separator pattern: handles parenthesized parameter aliases like (P), (D), (S), (t)
+    _SEP = r"(?:(?:\s*\([a-z0-9_]+\))?\s*[:=]\s*|\s+(?:is|of|equal\s*to|=)\s*|\s*)"
+    _CODE_EXCLUSIONS = ["def ", "class ", "write a python", "write python", "write code", "implement code", "generate code", "python script"]
 
     # 3. ASME B31.3 Wall Thickness: e.g. "asme b31.3 wall thickness P=2.5, D=219.1, S=138, E=1.0, Y=0.4, c=1.5", "calculate pipe wall thickness for P=2.5, D=219.1, S=138"
     if ("b31.3" in p_lower or "b313" in p_lower or "asme" in p_lower or "thickness" in p_lower) and not any(
-        kw in p_lower for kw in ["def ", "class ", "write a python", "implement", "script", "code"]
+        kw in p_lower for kw in _CODE_EXCLUSIONS
     ):
         p_val = re.search(r"(?:\bp\b|pressure|design\s*pressure)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
         d_val = re.search(r"(?:\bd\b|diameter|outside\s*diameter|od)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
@@ -416,7 +470,7 @@ def evaluate_zero_llm_fast_path(prompt: str) -> Optional[DeterministicResult]:
                 )
 
     # 4. Barlow Formula: e.g. "calculate barlow pressure for S=138, t=8.18, D=219.1"
-    if "barlow" in p_lower and not any(kw in p_lower for kw in ["def ", "class ", "write a python", "implement", "script", "code"]):
+    if "barlow" in p_lower and not any(kw in p_lower for kw in _CODE_EXCLUSIONS):
         s_val = re.search(r"(?:\bs\b|stress|allowable\s*stress)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
         t_val = re.search(r"(?:\bt\b|thickness|wall\s*thickness)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
         d_val = re.search(r"(?:\bd\b|diameter|outside\s*diameter|od)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
@@ -450,9 +504,23 @@ def evaluate_zero_llm_fast_path(prompt: str) -> Optional[DeterministicResult]:
                 method="asme_barlow_thickness",
                 latency_ms=round((time.perf_counter() - start_time) * 1000.0, 3),
             )
+        elif p_val and d_val and t_val:
+            res = calculate_barlow_stress(
+                internal_pressure=float(p_val.group(1)),
+                outside_diameter=float(d_val.group(1)),
+                wall_thickness=float(t_val.group(1)),
+            )
+            s_calc = res["allowable_stress_S"]
+            return DeterministicResult(
+                handled=True,
+                result_value=s_calc,
+                result_str=f"Barlow Allowable Stress: {s_calc} MPa",
+                method="asme_barlow_stress",
+                latency_ms=round((time.perf_counter() - start_time) * 1000.0, 3),
+            )
 
-    # 5. Corrosion Rate: e.g. "calculate corrosion rate initial=12.0, measured=10.0, years=4", "calculate pipe corrosion initial=12.0, measured=10.0, years=4"
-    if ("corrosion" in p_lower or "metal loss" in p_lower) and not any(kw in p_lower for kw in ["def ", "class ", "write a python", "implement", "script", "code"]):
+    # 5. Corrosion Rate: e.g. "calculate corrosion rate initial=12.0, measured=10.0, years=4"
+    if ("corrosion" in p_lower or "metal loss" in p_lower) and not any(kw in p_lower for kw in _CODE_EXCLUSIONS):
         init_match = re.search(r"(?:initial|nominal|t_?initial|t_?nominal|t1)(?:\s+thickness)?" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
         meas_match = re.search(r"(?:measured|actual|current|t_?measured|t_?actual|t2)(?:\s+thickness)?" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
         yrs_match = re.search(r"(?:years?|time|delta_?t)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
@@ -480,6 +548,33 @@ def evaluate_zero_llm_fast_path(prompt: str) -> Optional[DeterministicResult]:
                 return DeterministicResult(
                     handled=False,
                     error=f"Corrosion rate calculation failed: {ex}",
+                    latency_ms=round((time.perf_counter() - start_time) * 1000.0, 3),
+                )
+
+    # 5b. Remaining Service Life: e.g. "calculate remaining life current=8.0, minimum=6.0, corrosion rate=0.2"
+    if ("remaining life" in p_lower or "service life" in p_lower) and not any(kw in p_lower for kw in _CODE_EXCLUSIONS):
+        cur_match = re.search(r"(?:current|actual|measured|t_?actual|t_?current)(?:\s+thickness)?" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
+        ret_match = re.search(r"(?:retirement|minimum|nominal|required|t_?min|t_?retire)(?:\s+thickness)?" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
+        cr_match = re.search(r"(?:corrosion\s*rate|cr)" + _SEP + r"(\d+(?:\.\d+)?)", p_lower)
+        if cur_match and ret_match and cr_match:
+            try:
+                res = calculate_remaining_service_life(
+                    current_thickness=float(cur_match.group(1)),
+                    retirement_thickness=float(ret_match.group(1)),
+                    corrosion_rate=float(cr_match.group(1)),
+                )
+                rl = res["remaining_life_years"]
+                return DeterministicResult(
+                    handled=True,
+                    result_value=rl,
+                    result_str=f"Remaining Service Life: {rl} years",
+                    method="asme_remaining_service_life",
+                    latency_ms=round((time.perf_counter() - start_time) * 1000.0, 3),
+                )
+            except Exception as ex:
+                return DeterministicResult(
+                    handled=False,
+                    error=f"Remaining life calculation failed: {ex}",
                     latency_ms=round((time.perf_counter() - start_time) * 1000.0, 3),
                 )
 
@@ -526,8 +621,12 @@ def evaluate_zero_llm_fast_path(prompt: str) -> Optional[DeterministicResult]:
         test_chars = test_chars.replace(fn, "")
 
     is_arithmetic = bool(
-        re.match(r"^[\d\s\+\-\*\/\(\)\.\,\%\=\[\]]+$", test_chars)
-        and (any(op in expr_norm for op in "+-*/%*") or any(fn in expr_norm.lower() for fn in EXTENDED_MATH_FUNCS))
+        re.match(r"^[\d\s\+\-\*\/\(\)\.\,\%\=\[\]]*$", test_chars)
+        and (
+            any(op in expr_norm for op in "+-*/%*")
+            or any(fn in expr_norm.lower() for fn in EXTENDED_MATH_FUNCS)
+            or any(const in expr_norm.lower().split() or expr_norm.lower().strip() == const for const in ALLOWED_MATH_CONSTANTS)
+        )
     )
 
     if is_arithmetic:
