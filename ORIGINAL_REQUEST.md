@@ -198,3 +198,44 @@ Review and verify every interactive element and button handler in `dashboard_htm
 - [ ] Persona switching immediately updates RBAC security clearance and unlocks administrative cards without requiring page reloads.
 - [ ] SovereignBase NoSQL, Storage, and Remote Config actions correctly persist and update data in real time.
 - [ ] All 336+ automated tests pass with 0 errors and 0 failures.
+
+## 2026-09-11T06:36:34Z
+
+This is a single self-contained feature; keep it small and focused.
+
+Build, harden, and integrate an Autonomous Intelligent Model Router and real-time Telemetry Reasoning subsystem for the Sovereign AI Workbench (SIH26117), enabling zero-configuration model selection across deterministic Zero-LLM math, Fast General (qwen3:8b), Deep Reasoner (qwen2.5-coder), and Vision multimodal profiles with live UI telemetry.
+
+Working directory: `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih`
+Integrity mode: demo
+
+## Requirements
+
+### R1. Multi-Vector Dynamic Routing Engine
+- Enhance the model router in `sovereign_workbench/gateway/router.py` to evaluate query complexity (arithmetic density, code syntax markers, reasoning depth, token count, and multimodal image attachments).
+- Support autonomous profile resolution for `ModelProfile.AUTO`, routing accurately to `ZERO_LLM` (0 tokens, <2ms), `FAST_GENERAL` (`qwen3:8b`), `DEEP_REASONER_CODER` (`qwen2.5-coder`), or `VISION`.
+- Expose `/api/v1/gateway/route-preview` endpoint returning routing rationale, detected domain markers, latency estimates, and expected token savings.
+
+### R2. Agent Studio Real-Time Router Telemetry & UI Integration
+- Provide an `[AUTO] Autonomous Multi-Vector Model Router (Recommended)` option in the Model Profile dropdown in `sovereign_workbench/web/dashboard_html.py`.
+- Render a live, debounced Router Intelligence Preview pill beneath the prompt input showing the predicted tier badge, rationale, estimated latency, VRAM footprint, and token savings.
+- Log real-time `ROUTER DECISION` telemetry events during workflow execution detailing why a specific model tier was chosen.
+
+### R3. Comprehensive Test Verification
+- Create automated unit and integration tests verifying routing accuracy across arithmetic expressions, ASME B31.3 wall thickness queries, code synthesis/debugging tasks, and general SOP inquiries.
+- Ensure the master test suite runs with 100% green execution across all test suites.
+
+## Acceptance Criteria
+
+### Routing & Prediction
+- [ ] Direct mathematical expressions (e.g. arithmetic, unit conversions, ASME formulas) resolve to `ZERO_LLM` with 0 token spend.
+- [ ] Code generation, traceback debugging, and AST repair prompts route to `DEEP_REASONER_CODER`.
+- [ ] Multimodal prompts and P&ID/blueprint queries route to `VISION`.
+- [ ] Standard refinery SOP compliance queries route to `FAST_GENERAL`.
+
+### UI & Telemetry
+- [ ] Changing prompt text in Agent Studio updates the router preview card in real time.
+- [ ] Executing a workflow logs the exact routing decision and rationale in the telemetry feed.
+- [ ] FastAPI backend serves `/api/v1/gateway/route-preview` with valid schema responses.
+
+### Automated Verification
+- [ ] `python tests/run_all_tests.py` passes with 100% green execution (0 failures, 0 errors).

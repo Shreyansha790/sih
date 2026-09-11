@@ -5,7 +5,6 @@ Exposes REST and SSE endpoints for workflows, RAG, Sandbox, Sovereignty Auditing
 
 import json
 import os
-from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Union
 from fastapi import FastAPI, HTTPException, Request, Response, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,6 +14,9 @@ from pydantic import BaseModel
 from sovereign_workbench.common.schemas import (
     GatewayRequest,
     GatewayResponse,
+    GatewayMessage,
+    MessageRole,
+    ImagePayload,
     ModelProfile,
     TaskType,
     TaskContext,
@@ -41,6 +43,7 @@ from sovereign_workbench.sandbox.deliverable_gen import DeliverableManager
 from sovereign_workbench.auth.auth_service import AuthService, PasswordGenerator, UserProfile, UserRole, SessionToken
 from sovereign_workbench.auth.user_store import UserStore
 from sovereign_workbench.rag.document_store import get_enterprise_knowledge_store, Department, SecurityClearance
+from sovereign_workbench.gateway.telemetry import get_gateway_telemetry_tracker
 from sovereign_workbench.sovereign_base import (
     get_sovereign_db,
     get_sovereign_storage,
@@ -104,10 +107,16 @@ class ResetPasswordResponse(BaseModel):
     new_password: str
 
 
+class RoutePreviewRequest(BaseModel):
+    query: str
+    task_type: Optional[TaskType] = None
+    has_images: bool = False
+
+
 class WorkflowExecuteRequest(BaseModel):
     query: str
     task_type: Optional[TaskType] = None
-    profile: Optional[ModelProfile] = ModelProfile.OFFLINE_MOCK
+    profile: Optional[ModelProfile] = ModelProfile.AUTO
     attached_documents: Optional[List[Dict[str, Any]]] = None
     attached_scans: Optional[List[Dict[str, Any]]] = None
 
@@ -355,22 +364,6 @@ def create_app() -> FastAPI:
         """Returns live status of registered local models, endpoints, and health."""
         return workflow_runner.gateway.get_gateway_status()
 
-    @app.get("/api/v1/gateway/metrics")
-    async def get_gateway_metrics():
-        """Returns aggregate routing distribution, cumulative efficiency gains, and live telemetry."""
-        metrics = workflow_runner.gateway.get_metrics()
-        if isinstance(metrics, dict):
-            eff = metrics.get("efficiency_gains", {})
-            if "total_tokens_saved" in eff and "cumulative_tokens_saved" not in metrics:
-                metrics["cumulative_tokens_saved"] = eff["total_tokens_saved"]
-        return metrics
-
-    @app.post("/api/v1/gateway/metrics/reset")
-    async def reset_gateway_metrics():
-        """Resets gateway telemetry ring buffer and accumulators."""
-        workflow_runner.gateway.telemetry.reset()
-        return {"status": "reset", "timestamp": datetime.now(timezone.utc).isoformat()}
-
     @app.get("/api/v1/models")
     async def list_available_models():
         """Lists all registered model profiles and their operational parameters."""
@@ -379,6 +372,54 @@ def create_app() -> FastAPI:
             "mode": status.get("mode"),
             "air_gapped": True,
             "models": status.get("providers", {}),
+        }
+
+    @app.get("/api/v1/gateway/metrics")
+    async def get_gateway_metrics():
+        """Returns live aggregate telemetry, model distribution, latency, and VRAM footprints."""
+        tracker = get_gateway_telemetry_tracker()
+        return tracker.get_metrics_summary()
+
+    @app.post("/api/v1/gateway/metrics/reset")
+    async def reset_gateway_metrics():
+        """Flushes the in-memory telemetry buffer."""
+        tracker = get_gateway_telemetry_tracker()
+        tracker.reset()
+        return {"status": "reset", "message": "Gateway telemetry buffer reset successfully."}
+
+    @app.post("/api/v1/gateway/route-preview")
+    async def preview_model_route(req: RoutePreviewRequest):
+        """Simulates autonomous model routing decision and returns detailed rationale."""
+        messages = [GatewayMessage(role=MessageRole.USER, content=req.query)]
+        if req.has_images:
+            messages[0].images = [ImagePayload(mime_type="image/png", file_path="preview.png")]
+
+        g_req = GatewayRequest(
+            messages=messages,
+            profile=ModelProfile.AUTO,
+            task_type=req.task_type,
+        )
+        decision = workflow_runner.gateway.router.route(g_req)
+
+        return {
+            "query": req.query,
+            "selected_profile": decision.selected_profile.value,
+            "intent_type": decision.intent.intent_type.value,
+            "confidence": decision.intent.confidence,
+            "rationale": decision.intent.rationale,
+            "detected_markers": decision.intent.detected_markers,
+            "complexity": {
+                "token_density": decision.complexity.token_density,
+                "code_syntax_markers": decision.complexity.code_syntax_markers,
+                "reasoning_depth": decision.complexity.reasoning_depth,
+                "composite_score": decision.complexity.composite_score,
+                "is_high_complexity": decision.complexity.is_high_complexity,
+                "is_speculative_candidate": decision.complexity.is_speculative_candidate,
+            },
+            "is_zero_llm": decision.is_zero_llm,
+            "estimated_latency_ms": decision.estimated_latency_ms,
+            "estimated_vram_gb": decision.estimated_vram_gb,
+            "speculative_candidate": decision.speculative_candidate,
         }
 
     # 3. Sovereignty Monitor Endpoints
@@ -402,10 +443,19 @@ def create_app() -> FastAPI:
     @app.post("/api/v1/workflow/execute")
     async def execute_workflow(req: WorkflowExecuteRequest):
         try:
+            # Route request to determine optimal model if AUTO
+            g_req = GatewayRequest(
+                messages=[GatewayMessage(role=MessageRole.USER, content=req.query)],
+                profile=req.profile or ModelProfile.AUTO,
+                task_type=req.task_type,
+            )
+            decision = workflow_runner.gateway.router.route(g_req)
+            effective_profile = decision.selected_profile if req.profile == ModelProfile.AUTO else req.profile
+
             ctx = workflow_runner.run_workflow(
                 query=req.query,
                 task_type=req.task_type,
-                model_profile=req.profile,
+                model_profile=effective_profile,
                 attached_documents=req.attached_documents,
                 attached_scans=req.attached_scans,
                 output_dir="artifacts",
@@ -416,6 +466,15 @@ def create_app() -> FastAPI:
                 "final_state": ctx.state.value,
                 "total_tokens_consumed": ctx.total_tokens_consumed,
                 "total_tokens_saved": ctx.total_tokens_saved,
+                "routing_decision": {
+                    "selected_profile": decision.selected_profile.value,
+                    "intent_type": decision.intent.intent_type.value,
+                    "confidence": decision.intent.confidence,
+                    "rationale": decision.intent.rationale,
+                    "is_zero_llm": decision.is_zero_llm,
+                    "estimated_latency_ms": decision.estimated_latency_ms,
+                    "estimated_vram_gb": decision.estimated_vram_gb,
+                },
                 "execution_artifacts": ctx.execution_artifacts,
                 "review_verdicts": ctx.review_verdicts,
                 "error_message": ctx.error_message,
@@ -708,25 +767,12 @@ def create_app() -> FastAPI:
             "Content-Disposition": f'attachment; filename="{blob_name}"'
         })
 
-    @app.get("/static/mrpl_logo.png")
-    @app.get("/static/logo.png")
-    @app.get("/api/v1/assets/logo.png")
-    async def get_mrpl_logo():
-        static_path = os.path.join(os.path.dirname(__file__), "static", "mrpl_logo.png")
-        if os.path.exists(static_path):
-            return FileResponse(static_path, media_type="image/png")
-        raise HTTPException(status_code=404, detail="Logo not found.")
-
     @app.get("/api/v1/artifacts/{artifact_filename}")
     async def get_artifact(artifact_filename: str):
-        candidate_paths = [
-            os.path.join("artifacts", artifact_filename),
-            os.path.join("artifacts", "artifacts", artifact_filename),
-        ]
-        for file_path in candidate_paths:
-            if os.path.exists(file_path):
-                return FileResponse(file_path, filename=artifact_filename)
-        raise HTTPException(status_code=404, detail="Artifact file not found.")
+        file_path = os.path.join("artifacts", artifact_filename)
+        if not os.path.exists(file_path):
+            raise HTTPException(status_code=404, detail="Artifact file not found.")
+        return FileResponse(file_path, filename=artifact_filename)
 
     return app
 

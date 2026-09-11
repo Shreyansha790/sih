@@ -252,6 +252,7 @@ class GatewayTelemetryTracker:
                 "total_baseline_tokens": self._total_baseline_tokens,
                 "total_optimized_tokens": self._total_optimized_tokens,
                 "total_tokens_saved": self._total_tokens_saved,
+                "cumulative_tokens_saved": self._total_tokens_saved,
                 "cumulative_token_savings_percent": cum_token_pct,
                 "estimated_vram_saved_mb": round(self._total_vram_saved_mb, 2),
                 "estimated_vram_saved_gb": round(self._total_vram_saved_mb / 1024.0, 2),
@@ -328,6 +329,7 @@ class GatewayTelemetryTracker:
 
             return {
                 "total_requests": total,
+                "cumulative_tokens_saved": efficiency["cumulative_tokens_saved"],
                 "routing_distribution": dist,
                 "efficiency_gains": efficiency,
                 "latency_metrics": latency_data,

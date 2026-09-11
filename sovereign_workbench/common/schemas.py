@@ -10,11 +10,22 @@ from pydantic import BaseModel, Field, ConfigDict
 
 class ModelProfile(str, Enum):
     """Supported local model capability profiles."""
+    AUTO = "auto"
     ZERO_LLM = "zero_llm"
     FAST_GENERAL = "fast_general"
     DEEP_REASONER_CODER = "deep_reasoner_coder"
     VISION = "vision"
     OFFLINE_MOCK = "offline_mock"
+
+
+class RoutingDecision(BaseModel):
+    """Autonomous Model Routing Decision and Rationale."""
+    target_profile: ModelProfile
+    confidence_score: float = 1.0
+    rationale: str
+    detected_features: Dict[str, Any] = Field(default_factory=dict)
+    estimated_token_savings_pct: float = 0.0
+    recommended_model_name: str = "qwen3:8b"
 
 
 class MessageRole(str, Enum):

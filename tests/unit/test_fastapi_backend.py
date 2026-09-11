@@ -60,13 +60,36 @@ class TestFastAPIBackend(unittest.TestCase):
     def test_workflow_execute_endpoint(self):
         payload = {
             "query": "Evaluate pipe wall thickness compliance against ASME/SOP standards.",
-            "profile": "offline_mock",
+            "profile": "auto",
         }
         resp = self.client.post("/api/v1/workflow/execute", json=payload)
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
         self.assertEqual(data["final_state"], "COMPLETE")
         self.assertGreater(data["total_tokens_saved"], 0)
+        self.assertIn("routing_decision", data)
+        self.assertEqual(data["routing_decision"]["selected_profile"], "fast_general")
+
+    def test_route_preview_endpoint(self):
+        # 1. Math query -> zero_llm
+        resp = self.client.post(
+            "/api/v1/gateway/route-preview",
+            json={"query": "calculate (142.5 * 0.85) + (9.2 / 0.35) - sqrt(144)"},
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["selected_profile"], "zero_llm")
+        self.assertTrue(data["is_zero_llm"])
+        self.assertIn("rationale", data)
+        self.assertIn("complexity", data)
+
+        # 2. Code query -> deep_reasoner_coder
+        resp_code = self.client.post(
+            "/api/v1/gateway/route-preview",
+            json={"query": "def compute_moving_average(data): return sum(data)/len(data)"},
+        )
+        self.assertEqual(resp_code.status_code, 200)
+        self.assertEqual(resp_code.json()["selected_profile"], "deep_reasoner_coder")
 
 
 if __name__ == "__main__":
