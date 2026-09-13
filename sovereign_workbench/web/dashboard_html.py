@@ -2471,6 +2471,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
                     name.innerText = 'Local Model Offline';
                 }
+            } catch(e) {}
+        }
         // ====================================================================
         // MULTIMODAL P&ID VISION CONTROLLER
         // ====================================================================
