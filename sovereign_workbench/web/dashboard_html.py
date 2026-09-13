@@ -133,57 +133,18 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     <span class="text-[10px] text-zinc-500 mono">RAG</span>
                 </button>
                 <button onclick="executePaletteAction('switch_admin')" class="w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
-                    <span>👤 Quick Switch Persona: MRPL Admin</span>
-                    <span class="text-[10px] text-amber-400 mono">Auth</span>
+                    <span>👑 Switch Persona: MRPL Admin (Full RBAC)</span>
+                    <span class="text-[10px] text-brand-emerald mono">Admin</span>
+                </button>
+                <button onclick="executePaletteAction('switch_eng')" class="w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
+                    <span>⚡ Switch Persona: Lead Engineer</span>
+                    <span class="text-[10px] text-brand-500 mono">Engineer</span>
+                </button>
+                <button onclick="executePaletteAction('switch_audit')" class="w-full text-left p-2 rounded-lg hover:bg-zinc-800 text-zinc-200 flex items-center justify-between transition">
+                    <span>🔍 Switch Persona: OISD Auditor</span>
+                    <span class="text-[10px] text-sky-400 mono">Auditor</span>
                 </button>
             </div>
-        </div>
-    </div>
-
-    <!-- AUTHENTICATION MODAL -->
-    <div id="login-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="surface-panel rounded-xl p-6 max-w-sm w-full shadow-2xl border border-zinc-700 space-y-5">
-            <div class="space-y-1 text-left">
-                <div class="flex items-center space-x-2">
-                    <div class="w-7 h-7 rounded-lg bg-brand-500 flex items-center justify-center text-white font-bold text-xs">SA</div>
-                    <h2 class="text-sm font-bold text-zinc-100 tracking-tight">Sovereign AI Workbench</h2>
-                </div>
-                <p class="text-xs text-zinc-400">MRPL On-Premise Industrial Authentication Gate</p>
-            </div>
-
-            <!-- Quick Demo Credentials -->
-            <div class="p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 space-y-1.5 text-xs">
-                <span class="text-[10px] uppercase font-semibold text-zinc-500 tracking-wider block">Demo Personas:</span>
-                <div class="grid grid-cols-3 gap-1">
-                    <button onclick="fillLogin('eng_shreyansh', 'Sovereign@2026!')" class="p-1.5 rounded bg-zinc-850 hover:bg-zinc-800 text-zinc-300 text-center text-[11px] border border-zinc-750 transition">
-                        <div class="font-semibold text-brand-500">Engineer</div>
-                        <div class="text-[9px] text-zinc-500">Shreyansh</div>
-                    </button>
-                    <button onclick="fillLogin('admin_mrpl', 'MrplAdmin@AirGap#2026')" class="p-1.5 rounded bg-zinc-850 hover:bg-zinc-800 text-zinc-300 text-center text-[11px] border border-zinc-750 transition">
-                        <div class="font-semibold text-brand-emerald">Admin</div>
-                        <div class="text-[9px] text-zinc-500">MRPL Sec</div>
-                    </button>
-                    <button onclick="fillLogin('auditor_oisd', 'Auditor#Verify$2026')" class="p-1.5 rounded bg-zinc-850 hover:bg-zinc-800 text-zinc-300 text-center text-[11px] border border-zinc-750 transition">
-                        <div class="font-semibold text-brand-sky">Auditor</div>
-                        <div class="text-[9px] text-zinc-500">OISD Lead</div>
-                    </button>
-                </div>
-            </div>
-
-            <form onsubmit="handleLogin(event)" class="space-y-3 text-xs">
-                <div>
-                    <label class="font-medium text-zinc-400 block mb-1">Username / User ID</label>
-                    <input type="text" id="login-username" required class="w-full surface-input rounded-lg px-3 py-2 text-xs mono" value="eng_shreyansh">
-                </div>
-                <div>
-                    <label class="font-medium text-zinc-400 block mb-1">Password</label>
-                    <input type="password" id="login-password" required class="w-full surface-input rounded-lg px-3 py-2 text-xs mono" value="Sovereign@2026!">
-                </div>
-                <div id="login-error" class="hidden p-2 rounded bg-rose-950/60 border border-rose-800 text-rose-300 text-xs mono"></div>
-                <button type="submit" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-medium py-2 rounded-lg text-xs transition">
-                    Sign In to Workbench
-                </button>
-            </form>
         </div>
     </div>
 
@@ -274,18 +235,29 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                 <div id="sidebar-model-name" class="text-[10px] text-zinc-300 font-mono">Ollama: qwen3:8b</div>
             </div>
 
-            <!-- User Session Pill -->
-            <div class="flex items-center justify-between pt-2 border-t border-zinc-850">
-                <div class="flex items-center space-x-2">
-                    <div id="sidebar-user-avatar" class="w-6 h-6 rounded bg-brand-600 text-white font-bold text-[10px] flex items-center justify-center">SA</div>
-                    <div class="leading-tight">
-                        <div id="sidebar-user-name" class="text-xs font-semibold text-zinc-200">Shreyansh</div>
-                        <div id="sidebar-user-role" class="text-[9px] text-zinc-500 mono">ENGINEER</div>
+            <!-- User Session Pill & Persona Switcher -->
+            <div class="space-y-2 pt-2 border-t border-zinc-850">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <div id="sidebar-user-avatar" class="w-6 h-6 rounded bg-brand-emerald text-white font-bold text-[10px] flex items-center justify-center">MA</div>
+                        <div class="leading-tight">
+                            <div id="sidebar-user-name" class="text-xs font-semibold text-zinc-200">MRPL Sec Admin</div>
+                            <div id="sidebar-user-role" class="text-[9px] text-brand-emerald font-bold mono">REFINERY_ADMIN</div>
+                        </div>
                     </div>
                 </div>
-                <button onclick="handleLogout()" class="text-zinc-500 hover:text-rose-400 text-xs transition" title="Logout">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                </button>
+                <!-- 1-Click Persona Switcher -->
+                <div class="grid grid-cols-3 gap-1 text-[10px]">
+                    <button onclick="switchPersona('admin')" id="btn-persona-admin" class="px-1.5 py-1 rounded bg-emerald-950/80 hover:bg-emerald-900/80 text-brand-emerald border border-emerald-800/80 font-bold text-center transition" title="Switch to Admin">
+                        Admin
+                    </button>
+                    <button onclick="switchPersona('engineer')" id="btn-persona-eng" class="px-1.5 py-1 rounded bg-zinc-850 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-750 text-center transition" title="Switch to Engineer">
+                        Engineer
+                    </button>
+                    <button onclick="switchPersona('auditor')" id="btn-persona-audit" class="px-1.5 py-1 rounded bg-zinc-850 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-750 text-center transition" title="Switch to Auditor">
+                        Auditor
+                    </button>
+                </div>
             </div>
         </div>
     </aside>
@@ -1214,8 +1186,11 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             } else if (action === 'pid') {
                 switchView('pid');
             } else if (action === 'switch_admin') {
-                fillLogin('admin_mrpl', 'MrplAdmin@AirGap#2026');
-                document.getElementById('login-modal').classList.remove('hidden');
+                switchPersona('admin');
+            } else if (action === 'switch_eng') {
+                switchPersona('engineer');
+            } else if (action === 'switch_audit') {
+                switchPersona('auditor');
             }
         }
 
@@ -1305,29 +1280,22 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             }
         }
 
-        async function quickAdminLogin() {
-            fillLogin('admin_mrpl', 'MrplAdmin@AirGap#2026');
-            const fakeEvent = { preventDefault: () => {} };
-            await handleLogin(fakeEvent);
-        }
+        const PERSONAS = {
+            admin: { username: 'admin_mrpl', password: 'MrplAdmin@AirGap#2026', role: 'REFINERY_ADMIN', name: 'MRPL Sec Admin' },
+            engineer: { username: 'eng_shreyansh', password: 'Sovereign@2026!', role: 'ENGINEER', name: 'Shreyansh Agrawal' },
+            auditor: { username: 'auditor_oisd', password: 'Auditor#Verify$2026', role: 'AUDITOR', name: 'OISD Audit Lead' }
+        };
 
-        function fillLogin(u, p) {
-            document.getElementById('login-username').value = u;
-            document.getElementById('login-password').value = p;
-        }
+        let currentPersonaKey = 'admin';
 
-        async function handleLogin(e) {
-            e.preventDefault();
-            const u = document.getElementById('login-username').value;
-            const p = document.getElementById('login-password').value;
-            const errBox = document.getElementById('login-error');
-            errBox.classList.add('hidden');
-
+        async function switchPersona(pKey) {
+            const p = PERSONAS[pKey] || PERSONAS.admin;
+            currentPersonaKey = pKey;
             try {
                 const res = await fetch('/api/v1/auth/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username: u, password: p })
+                    body: JSON.stringify({ username: p.username, password: p.password })
                 });
                 const data = await res.json();
                 if (data.success && data.session) {
@@ -1335,35 +1303,51 @@ DASHBOARD_HTML = """<!DOCTYPE html>
                     currentUserRole = data.session.role;
                     localStorage.setItem('sovereign_token', currentSessionToken);
                     localStorage.setItem('sovereign_role', currentUserRole);
-                    document.getElementById('login-modal').classList.add('hidden');
                     updateUserUI(data.session);
                     renderSecurityView();
-                    showToast(`Signed in as ${data.session.full_name}`, 'emerald');
-                } else {
-                    errBox.innerText = data.error || 'Invalid credentials.';
-                    errBox.classList.remove('hidden');
+                    updatePersonaButtons(pKey);
+                    showToast(`Active persona: ${data.session.full_name} (${data.session.role})`, 'emerald');
                 }
             } catch (err) {
-                errBox.innerText = 'Authentication service unavailable.';
-                errBox.classList.remove('hidden');
+                console.error('Auto authentication error:', err);
             }
         }
 
+        function updatePersonaButtons(activeKey) {
+            const keys = ['admin', 'engineer', 'auditor'];
+            keys.forEach(k => {
+                const btn = document.getElementById(`btn-persona-${k === 'engineer' ? 'eng' : k === 'auditor' ? 'audit' : k}`);
+                if (btn) {
+                    if (k === activeKey) {
+                        btn.className = k === 'admin' 
+                            ? "px-1.5 py-1 rounded bg-emerald-950/80 text-brand-emerald border border-emerald-800/80 font-bold text-center transition"
+                            : k === 'engineer'
+                            ? "px-1.5 py-1 rounded bg-brand-500/20 text-brand-400 border border-brand-500/60 font-bold text-center transition"
+                            : "px-1.5 py-1 rounded bg-sky-950/80 text-sky-400 border border-sky-800/80 font-bold text-center transition";
+                    } else {
+                        btn.className = "px-1.5 py-1 rounded bg-zinc-850 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-750 text-center transition";
+                    }
+                }
+            });
+        }
+
+        async function quickAdminLogin() {
+            await switchPersona('admin');
+        }
+
+        function fillLogin(u, p) {
+            // Deprecated - kept for compatibility
+        }
+
+        async function handleLogin(e) {
+            if (e && e.preventDefault) e.preventDefault();
+            await switchPersona('admin');
+        }
+
         async function handleLogout() {
-            if (currentSessionToken) {
-                try {
-                    await fetch('/api/v1/auth/logout', {
-                        method: 'POST',
-                        headers: { 'Authorization': `Bearer ${currentSessionToken}` }
-                    });
-                } catch(e) {}
-            }
-            currentSessionToken = null;
-            currentUserRole = null;
-            localStorage.removeItem('sovereign_token');
-            localStorage.removeItem('sovereign_role');
-            document.getElementById('login-modal').classList.remove('hidden');
-            renderSecurityView();
+            // Seamlessly toggle / re-authenticate as default admin persona with zero login prompts
+            showToast('Resetting session to default Admin persona...', 'brand');
+            await switchPersona('admin');
         }
 
         function updateUserUI(session) {
@@ -1371,10 +1355,18 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             if (currentUserRole) {
                 localStorage.setItem('sovereign_role', currentUserRole);
             }
-            document.getElementById('sidebar-user-name').innerText = session.full_name || session.username;
-            document.getElementById('sidebar-user-role').innerText = session.role;
+            const nameEl = document.getElementById('sidebar-user-name');
+            if (nameEl) nameEl.innerText = session.full_name || session.username;
+            const roleEl = document.getElementById('sidebar-user-role');
+            if (roleEl) roleEl.innerText = session.role;
             const initials = (session.full_name || session.username).split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-            document.getElementById('sidebar-user-avatar').innerText = initials || 'US';
+            const avatarEl = document.getElementById('sidebar-user-avatar');
+            if (avatarEl) avatarEl.innerText = initials || 'AD';
+
+            // Match active persona button
+            if (session.role === 'REFINERY_ADMIN') updatePersonaButtons('admin');
+            else if (session.role === 'ENGINEER') updatePersonaButtons('engineer');
+            else if (session.role === 'AUDITOR') updatePersonaButtons('auditor');
 
             // If security view is active, immediately update its lock state
             const secView = document.getElementById('view-security');
@@ -1384,24 +1376,20 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         }
 
         async function checkAuthStatus() {
-            if (!currentSessionToken) {
-                document.getElementById('login-modal').classList.remove('hidden');
-                return;
+            if (currentSessionToken) {
+                try {
+                    const res = await fetch('/api/v1/auth/me', {
+                        headers: { 'Authorization': `Bearer ${currentSessionToken}` }
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        updateUserUI(data.user);
+                        return;
+                    }
+                } catch(e) {}
             }
-            try {
-                const res = await fetch('/api/v1/auth/me', {
-                    headers: { 'Authorization': `Bearer ${currentSessionToken}` }
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    document.getElementById('login-modal').classList.add('hidden');
-                    updateUserUI(data.user);
-                } else {
-                    document.getElementById('login-modal').classList.remove('hidden');
-                }
-            } catch(e) {
-                document.getElementById('login-modal').classList.remove('hidden');
-            }
+            // Auto-login as default Admin with zero login prompts
+            await switchPersona('admin');
         }
 
         function updateAdminPwdLen(v) {
