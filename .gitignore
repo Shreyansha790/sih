@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+temp_slide_*.html
+slides_export.html
+.pytest_cache/
+.coverage

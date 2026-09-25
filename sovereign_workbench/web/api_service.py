@@ -86,6 +86,7 @@ class CreateUserRequest(BaseModel):
     email: str
     employee_id: str
     password: Optional[str] = None
+    clearance: Optional[str] = None
 
 
 class CreateRoleRequest(BaseModel):
@@ -246,13 +247,39 @@ def create_app() -> FastAPI:
             "user": user_profile.model_dump() if user_profile else payload,
         }
 
+    @app.get("/api/v1/auth/session")
+    async def get_session_info(request: Request):
+        auth_header = request.headers.get("Authorization", "")
+        if not auth_header.startswith("Bearer "):
+            raise HTTPException(status_code=401, detail="Missing or invalid Authorization header.")
+        
+        token = auth_header[7:].strip()
+        payload = auth_service.validate_token(token)
+        if not payload:
+            raise HTTPException(status_code=401, detail="Session expired or invalid token.")
+        
+        return {
+            "authenticated": True,
+            "session": payload,
+        }
+
+    def _require_admin(request: Request) -> Dict[str, Any]:
+        auth_header = request.headers.get("Authorization", "")
+        if not auth_header.startswith("Bearer "):
+            raise HTTPException(status_code=401, detail="Missing or invalid Authorization header.")
+        token = auth_header[7:].strip()
+        payload = auth_service.validate_token(token)
+        if not payload:
+            raise HTTPException(status_code=401, detail="Session expired or invalid token.")
+        role = payload.get("role")
+        clearance = payload.get("clearance")
+        if role not in [UserRole.REFINERY_ADMIN.value, "ADMIN"] and clearance != "RESTRICTED_ADMIN":
+            raise HTTPException(status_code=403, detail="Admin privilege required for this operation.")
+        return payload
+
     @app.post("/api/v1/auth/generate-password", response_model=GeneratePasswordResponse)
     async def generate_random_password(req: GeneratePasswordRequest, request: Request):
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            payload = auth_service.validate_token(auth_header[7:].strip())
-            if payload and payload.get("role") != UserRole.REFINERY_ADMIN.value:
-                raise HTTPException(status_code=403, detail="Admin privilege required to generate refinery passwords.")
+        _require_admin(request)
 
         pwd = PasswordGenerator.generate(
             length=req.length,
@@ -264,11 +291,7 @@ def create_app() -> FastAPI:
 
     @app.post("/api/v1/auth/users/create", response_model=CreateUserResponse)
     async def create_refinery_user(req: CreateUserRequest, request: Request):
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            payload = auth_service.validate_token(auth_header[7:].strip())
-            if payload and payload.get("role") != UserRole.REFINERY_ADMIN.value:
-                raise HTTPException(status_code=403, detail="Admin privilege required to provision new personnel.")
+        _require_admin(request)
 
         try:
             profile, plain_pwd = user_store.create_user(
@@ -278,6 +301,7 @@ def create_app() -> FastAPI:
                 email=req.email,
                 employee_id=req.employee_id,
                 password=req.password,
+                clearance=req.clearance,
             )
             return CreateUserResponse(user=profile, generated_password=plain_pwd)
         except ValueError as e:
@@ -285,11 +309,7 @@ def create_app() -> FastAPI:
 
     @app.post("/api/v1/auth/users/reset-password", response_model=ResetPasswordResponse)
     async def reset_refinery_user_password(req: ResetPasswordRequest, request: Request):
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            payload = auth_service.validate_token(auth_header[7:].strip())
-            if payload and payload.get("role") != UserRole.REFINERY_ADMIN.value:
-                raise HTTPException(status_code=403, detail="Admin privilege required to reset employee passwords.")
+        _require_admin(request)
 
         try:
             new_pwd = user_store.reset_user_password(req.username, req.password)
@@ -303,7 +323,7 @@ def create_app() -> FastAPI:
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
             payload = auth_service.validate_token(auth_header[7:].strip())
-            if payload and payload.get("role") == UserRole.REFINERY_ADMIN.value:
+            if payload and (payload.get("role") in [UserRole.REFINERY_ADMIN.value, "ADMIN"] or payload.get("clearance") == "RESTRICTED_ADMIN"):
                 is_admin = True
 
         if is_admin:
@@ -319,11 +339,7 @@ def create_app() -> FastAPI:
 
     @app.post("/api/v1/auth/roles")
     async def create_refinery_role(req: CreateRoleRequest, request: Request):
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            payload = auth_service.validate_token(auth_header[7:].strip())
-            if payload and payload.get("role") != UserRole.REFINERY_ADMIN.value:
-                raise HTTPException(status_code=403, detail="Admin privilege required to create new roles.")
+        _require_admin(request)
         try:
             role = user_store.add_role(req.role_name)
             return {"role": role, "roles": user_store.get_roles()}
@@ -332,11 +348,7 @@ def create_app() -> FastAPI:
 
     @app.delete("/api/v1/auth/roles/{role_name}")
     async def delete_refinery_role(role_name: str, request: Request):
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            payload = auth_service.validate_token(auth_header[7:].strip())
-            if payload and payload.get("role") != UserRole.REFINERY_ADMIN.value:
-                raise HTTPException(status_code=403, detail="Admin privilege required to delete roles.")
+        _require_admin(request)
         try:
             success = user_store.delete_role(role_name)
             if not success:

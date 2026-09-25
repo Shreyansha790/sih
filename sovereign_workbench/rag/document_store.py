@@ -208,9 +208,9 @@ class EnterpriseKnowledgeStore:
         response = self.retriever.search(query=query, top_k=top_k * 2)
         filtered_results: List[Dict[str, Any]] = []
 
-        is_admin = user_role == "REFINERY_ADMIN"
-        is_engineer = user_role == "INSPECTION_ENGINEER"
-        is_auditor = user_role == "AUDITOR"
+        is_admin = user_role in ["REFINERY_ADMIN", "ADMIN"]
+        is_engineer = user_role in ["INSPECTION_ENGINEER", "CHIEF_INSPECTOR"]
+        is_auditor = user_role in ["AUDITOR", "SAFETY_AUDITOR"]
 
         for item in response.results:
             chunk = item.chunk

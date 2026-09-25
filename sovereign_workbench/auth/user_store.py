@@ -3,7 +3,13 @@ Secure Local User Store with Seed Refinery Accounts and Provisioning.
 """
 
 from typing import Dict, List, Optional, Tuple, Union
-from sovereign_workbench.auth.auth_service import AuthService, PasswordGenerator, UserProfile, UserRole
+from sovereign_workbench.auth.auth_service import (
+    AuthService,
+    PasswordGenerator,
+    UserProfile,
+    UserRole,
+    ROLE_CLEARANCE_MAP,
+)
 
 
 class UserStore:
@@ -16,7 +22,9 @@ class UserStore:
         # Refinery Roles Registry
         self._roles: List[str] = [
             "REFINERY_ADMIN",
+            "CHIEF_INSPECTOR",
             "INSPECTION_ENGINEER",
+            "SAFETY_AUDITOR",
             "AUDITOR",
             "OPERATOR",
             "SAFETY_OFFICER",
@@ -32,12 +40,40 @@ class UserStore:
         """Seeds initial default refinery accounts with known demo credentials."""
         seed_accounts = [
             (
+                "admin",
+                "Refinery Administrator",
+                UserRole.REFINERY_ADMIN,
+                "admin@mrpl.co.in",
+                "MRPL-ADM-001",
+                "mrpl2026!",
+                "RESTRICTED_ADMIN",
+            ),
+            (
+                "engineer",
+                "Inspection Engineer",
+                UserRole.CHIEF_INSPECTOR,
+                "engineer@mrpl.co.in",
+                "MRPL-ENG-101",
+                "mrpl2026!",
+                "CONFIDENTIAL",
+            ),
+            (
+                "auditor",
+                "Safety & Process Auditor",
+                UserRole.SAFETY_AUDITOR,
+                "auditor@mrpl.co.in",
+                "MRPL-AUD-303",
+                "mrpl2026!",
+                "CONFIDENTIAL",
+            ),
+            (
                 "eng_shreyansh",
                 "Shreyansh Agrawal",
                 UserRole.INSPECTION_ENGINEER,
                 "shreyansh.a@mrpl.co.in",
                 "MRPL-ENG-204",
                 "Sovereign@2026!",
+                "CONFIDENTIAL",
             ),
             (
                 "admin_mrpl",
@@ -46,6 +82,7 @@ class UserStore:
                 "security.admin@mrpl.co.in",
                 "MRPL-ADM-001",
                 "MrplAdmin@AirGap#2026",
+                "RESTRICTED_ADMIN",
             ),
             (
                 "auditor_oisd",
@@ -54,10 +91,11 @@ class UserStore:
                 "auditor.safety@oisd.gov.in",
                 "OISD-AUD-88",
                 "Auditor#Verify$2026",
+                "CONFIDENTIAL",
             ),
         ]
 
-        for uname, name, role, email, emp_id, default_pwd in seed_accounts:
+        for uname, name, role, email, emp_id, default_pwd, clearance in seed_accounts:
             salt_hex, hash_hex = self.auth_service.hash_password(default_pwd)
             profile = UserProfile(
                 username=uname,
@@ -65,6 +103,7 @@ class UserStore:
                 role=role,
                 email=email,
                 employee_id=emp_id,
+                clearance=clearance,
             )
             self._users[uname] = {
                 "profile": profile,
@@ -114,7 +153,7 @@ class UserStore:
 
     def delete_role(self, role_name: str) -> bool:
         """Deletes a custom role (standard roles cannot be deleted)."""
-        standard = {"REFINERY_ADMIN", "INSPECTION_ENGINEER", "AUDITOR", "OPERATOR"}
+        standard = {"REFINERY_ADMIN", "CHIEF_INSPECTOR", "INSPECTION_ENGINEER", "SAFETY_AUDITOR", "AUDITOR", "OPERATOR"}
         normalized = role_name.strip().upper().replace(" ", "_")
         if normalized in standard:
             raise ValueError(f"Standard role '{normalized}' cannot be removed.")
@@ -131,6 +170,7 @@ class UserStore:
         email: str,
         employee_id: str,
         password: Optional[str] = None,
+        clearance: Optional[str] = None,
     ) -> Tuple[UserProfile, str]:
         """
         Provisions a new refinery employee.
@@ -145,6 +185,7 @@ class UserStore:
         if role_str not in self._roles:
             self._roles.append(role_str)
 
+        clearance_str = clearance or ROLE_CLEARANCE_MAP.get(role_str, "CONFIDENTIAL")
         plain_pwd = password or PasswordGenerator.generate(length=16)
         salt_hex, hash_hex = self.auth_service.hash_password(plain_pwd)
 
@@ -154,6 +195,7 @@ class UserStore:
             role=role_str,
             email=email,
             employee_id=employee_id,
+            clearance=clearance_str,
         )
 
         self._users[username] = {
