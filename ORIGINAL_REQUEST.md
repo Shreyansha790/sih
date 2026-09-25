@@ -286,3 +286,48 @@ Integrity mode: demo
 ### Master Test Suite Integrity
 - [ ] `python tests/run_all_tests.py` passes with 100% green execution (0 failures, 0 errors).
 
+## 2026-09-15T13:17:38Z
+
+This is a single self-contained feature; keep it small and focused.
+
+Design, implement, harden, and integrate a polished, air-gapped Industrial Login & Multi-Persona Authentication interface for the Sovereign AI Workbench (SIH26117). The system must support secure credential authentication, role-based access control (RBAC: Admin, Inspection Engineer, Safety Auditor), 1-click demo persona quick-login for jury evaluations, session token persistence in `localStorage`, and graceful logout/re-login transitions with zero frontend regressions.
+
+Working directory: `C:\Users\Shreyansh Agrawal\.gemini\antigravity\scratch\sih`
+Integrity mode: demo
+
+## Requirements
+
+### R1. Industrial Sovereign Login Interface
+- Create a sleek, modern, industrial-themed login screen matching the MRPL refinery aesthetic (dark slate/zinc theme, air-gap status badge, biometric/keycard accents, and high-contrast typography).
+- Include username/email and password input fields with client-side validation, error handling for invalid credentials, and loading states during authentication.
+
+### R2. Multi-Persona 1-Click Quick Login (Jury & Demo Mode)
+- Provide instant 1-click Quick Login buttons for all 3 refinery personas:
+  - **Refinery Administrator (`REFINERY_ADMIN`)**: Full clearance (`RESTRICTED_ADMIN`), model hyperparameters, and ledger controls.
+  - **Inspection Engineer (`CHIEF_INSPECTOR`)**: Clearance (`CONFIDENTIAL`), P&ID drawing upload, tag analysis, and ASME math triggers.
+  - **Safety & Process Auditor (`SAFETY_AUDITOR`)**: Clearance (`CONFIDENTIAL`), audit ledger verification, and report downloads.
+
+### R3. Session Management, RBAC & Logout Transition
+- Authenticate via `POST /api/v1/auth/login` (or fallback offline token generator) and persist the user session token, persona name, role, and clearance level in `localStorage`.
+- Show a prominent "Logout / Switch Persona" control in the sidebar and top navigation bar that terminates the active session, clears storage, and smoothly returns to the login page.
+- Ensure all dashboard views (Agent Studio, P&ID Vision Analyzer, SovereignBase, Audit Ledger) reactively adapt to the active user's clearance.
+
+### R4. Zero-Regression Automated Test Suite
+- Write unit and integration tests verifying login endpoints, invalid credential rejections, RBAC session validation, and logout token invalidation.
+- Ensure all master tests pass with 100% green execution (0 failures, 0 errors).
+
+## Acceptance Criteria
+
+### Authentication & UI
+- [ ] Navigating to the workbench without an active session displays the Sovereign Login Screen.
+- [ ] Standard credential login (`admin / mrpl2026!`, `engineer / mrpl2026!`, `auditor / mrpl2026!`) successfully authenticates and loads the main dashboard.
+- [ ] 1-click demo persona quick-login buttons log the user into the respective persona within <200ms.
+- [ ] Clicking "Logout" in the sidebar clears the active session and renders the login screen immediately without page reload errors.
+
+### RBAC & Security
+- [ ] Clearance level (`UNRESTRICTED`, `CONFIDENTIAL`, `RESTRICTED_ADMIN`) in the UI strictly mirrors the authenticated user's role.
+- [ ] Direct API requests without a valid session token receive HTTP 401 Unauthorized.
+
+### Automated Verification
+- [ ] `python tests/run_all_tests.py` passes with 100% green execution (0 failures, 0 errors).
+
