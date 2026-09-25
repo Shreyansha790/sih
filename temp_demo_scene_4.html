@@ -100,14 +100,47 @@
       </div>
 
       <!-- Video Description Card -->
-      <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-4 flex items-center justify-between">
+      <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <h3 class="text-sm font-bold text-white">🎬 How to Present This to the Jury:</h3>
-          <p class="text-xs text-zinc-400 mt-0.5">Play this automated demo or click any scene on the right to jump directly to live proof of zero-hallucination math &amp; air-gapped security.</p>
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <span>🎬</span> YouTube Video Capture &amp; Presentation Kit:
+          </h3>
+          <p class="text-xs text-zinc-400 mt-0.5">Click below to record this tab in 1080p and download your ready-to-upload YouTube demo video, or use Windows Game Bar (<kbd class="bg-zinc-800 border border-zinc-700 px-1 py-0.5 rounded text-[11px] font-mono">Win+Alt+R</kbd>).</p>
         </div>
-        <button onclick="restartDemo()" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 px-3 py-1.5 rounded-lg font-semibold">
-          🔄 Replay from Start
-        </button>
+        <div class="flex items-center gap-2">
+          <button id="btn-record-screen" onclick="toggleScreenRecording()" class="text-xs bg-red-600 hover:bg-red-500 text-white px-3.5 py-2 rounded-lg font-bold flex items-center gap-1.5 shadow-lg shadow-red-600/30 transition">
+            <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
+            <span id="record-btn-text">🔴 Record &amp; Download Video</span>
+          </button>
+          <button onclick="restartDemo()" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 px-3 py-2 rounded-lg font-semibold">
+            🔄 Replay
+          </button>
+        </div>
+      </div>
+
+      <!-- YouTube Metadata Box -->
+      <div class="bg-zinc-900/90 border border-indigo-950/80 rounded-xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
+          <h4 class="text-xs font-bold text-indigo-400 font-mono flex items-center gap-1.5">
+            <span>📋</span> YouTube Video Metadata (Copy &amp; Paste to YouTube Studio)
+          </h4>
+          <span class="text-[10px] bg-indigo-950 text-indigo-300 px-2 py-0.5 rounded">SIH2026 Ready</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+          <button onclick="copyYtTitle()" class="bg-zinc-950 border border-zinc-800 hover:border-indigo-500 text-zinc-300 p-2 rounded-lg text-left transition flex items-center justify-between">
+            <span>📌 Copy Video Title</span>
+            <span id="title-copied" class="text-emerald-400 text-[10px] hidden">Copied!</span>
+          </button>
+          <button onclick="copyYtDescription()" class="bg-zinc-950 border border-zinc-800 hover:border-indigo-500 text-zinc-300 p-2 rounded-lg text-left transition flex items-center justify-between">
+            <span>📝 Copy Full Description &amp; Timestamps</span>
+            <span id="desc-copied" class="text-emerald-400 text-[10px] hidden">Copied!</span>
+          </button>
+          <button onclick="copyYtTags()" class="bg-zinc-950 border border-zinc-800 hover:border-indigo-500 text-zinc-300 p-2 rounded-lg text-left transition flex items-center justify-between">
+            <span>🏷️ Copy Video Tags</span>
+            <span id="tags-copied" class="text-emerald-400 text-[10px] hidden">Copied!</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -144,7 +177,7 @@
           <span class="text-[10px] bg-indigo-900 text-indigo-300 px-2 py-0.5 rounded font-bold">Key Innovation</span>
         </div>
         <h4 class="text-sm font-bold text-white">3. Zero-LLM Deterministic Math</h4>
-        <p class="text-xs text-zinc-400 mt-1">ASME B31.3 wall thickness &amp; API 570 remaining life executed in AST (<2ms, 0 tokens, 0% error).</p>
+        <p class="text-xs text-zinc-400 mt-1">ASME B31.3 wall thickness &amp; API 570 remaining life executed in AST (&lt;2ms, 0 tokens, 0% error).</p>
       </div>
 
       <!-- Scene 4 -->
@@ -436,6 +469,107 @@
       const pos = (e.clientX - rect.left) / rect.width;
       currentSeconds = Math.floor(pos * 120);
       updateTimer();
+    }
+
+    // YouTube Metadata Helpers
+    const YT_TITLE = "SIH 2026 Submission | Problem Statement SIH26117 | Sovereign AI Workbench for Air-Gapped Industrial Refineries (MRPL)";
+    const YT_DESC = `Smart India Hackathon 2026 (SIH2026) Official Idea Submission
+Problem Statement ID: SIH26117
+Problem Statement Title: On-Premise Sovereign AI Workbench for Air-Gapped Industrial Refineries, Multimodal P&ID Asset Integrity & Compliance Automation
+Theme: Smart Automation / Industrial AI / Energy & Critical Infrastructure
+Target Organization: Mangalore Refinery and Petrochemicals Limited (MRPL) / MoPNG
+Team Name: Team Interesting
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 VIDEO CHAPTERS & TIMESTAMPS:
+0:00 - Introduction & Air-Gapped Sovereign Authentication (498/498 Tests Green)
+0:25 - Multimodal P&ID Optical Vision Extraction (ISA-5.1 Normative Tagging)
+0:55 - Zero-LLM Deterministic Engineering Math Engine (ASME B31.3 & API 570)
+1:25 - Sovereignty Socket Firewall & Tamper-Evident SHA-256 Cryptographic Ledger
+1:45 - 1-Click Statutory OpenXML Compliance Dossier Export (.docx & .xlsx)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🚀 PROTOTYPE & DOCUMENTATION LINKS:
+• Live Interactive Evaluation Mirror: https://sih-ochre-alpha.vercel.app/
+• 2-Minute Walkthrough Video Player: https://sih-ochre-alpha.vercel.app/demo
+• Interactive Presentation Deck: https://sih-ochre-alpha.vercel.app/slides
+• Full Product Documentation: https://sih-ochre-alpha.vercel.app/docs
+
+#SIH2026 #SmartIndiaHackathon #IndustrialAI #RefinerySafety #MRPL #AirGappedAI #DataSovereignty`;
+
+    const YT_TAGS = "SIH2026, Smart India Hackathon 2026, SIH26117, MRPL, Refinery AI, Industrial Automation, P&ID Extraction, ISA-5.1, ASME B31.3, API 570, Air-Gapped AI, On-Premise AI, Data Sovereignty, Computer Vision, Sovereign AI Workbench";
+
+    function copyYtTitle() {
+      navigator.clipboard.writeText(YT_TITLE).then(() => {
+        const el = document.getElementById('title-copied');
+        el.classList.remove('hidden');
+        setTimeout(() => el.classList.add('hidden'), 2000);
+      });
+    }
+
+    function copyYtDescription() {
+      navigator.clipboard.writeText(YT_DESC).then(() => {
+        const el = document.getElementById('desc-copied');
+        el.classList.remove('hidden');
+        setTimeout(() => el.classList.add('hidden'), 2000);
+      });
+    }
+
+    function copyYtTags() {
+      navigator.clipboard.writeText(YT_TAGS).then(() => {
+        const el = document.getElementById('tags-copied');
+        el.classList.remove('hidden');
+        setTimeout(() => el.classList.add('hidden'), 2000);
+      });
+    }
+
+    // Screen Recording
+    let mediaRecorder = null;
+    let recordedChunks = [];
+
+    async function toggleScreenRecording() {
+      const btnText = document.getElementById('record-btn-text');
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        btnText.innerText = '🔴 Record & Download Video';
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: { ideal: 30 } },
+          audio: false
+        });
+        
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
+        
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.style.display = 'none';
+          a.href = url;
+          a.download = 'SIH2026_Sovereign_AI_Workbench_Demo.webm';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+          }, 100);
+          btnText.innerText = '🔴 Record & Download Video';
+        };
+
+        mediaRecorder.start();
+        btnText.innerText = '⏹ Stop & Download (.webm)';
+        restartDemo();
+      } catch (err) {
+        alert('Screen recording started or cancelled: ' + err.message);
+      }
     }
 
     // Init
