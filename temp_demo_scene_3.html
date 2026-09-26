@@ -91,10 +91,20 @@
             </div>
 
             <div class="flex items-center gap-3 text-zinc-400 font-mono">
-              <span id="playback-speed">Speed: 1.0x</span>
+              <button id="btn-voice-toggle" onclick="toggleVoice()" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-indigo-300 border border-zinc-700 px-2.5 py-1 rounded-md font-bold transition">
+                🔊 AI Voiceover: ON
+              </button>
               <button onclick="toggleLoop()" id="loop-badge" class="text-indigo-400 font-bold hover:underline">Loop: ON</button>
             </div>
           </div>
+        </div>
+
+        <!-- Live Voiceover Subtitles Bar -->
+        <div class="mt-2 bg-zinc-900/90 border border-zinc-800 rounded-xl px-4 py-2.5 flex items-center gap-3">
+          <span class="text-indigo-400 text-sm flex-shrink-0 animate-pulse">🎙️ Audio:</span>
+          <p id="scene-narration-sub" class="text-xs text-zinc-300 font-medium italic truncate">
+            Welcome to the Sovereign AI Workbench for Mangalore Refinery and Petrochemicals Limited.
+          </p>
         </div>
 
       </div>
@@ -218,6 +228,7 @@
         title: "Scene 1: Air-Gapped Authentication & RBAC",
         timeStart: 0,
         timeEnd: 25,
+        narration: "Welcome to the Sovereign AI Workbench for Mangalore Refinery and Petrochemicals Limited. Built for 100 percent air-gapped industrial environments, the system features multi-persona role-based access control with zero cloud dependencies and a verified suite of 498 automated tests.",
         render: () => `
           <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl text-left animate-fade-in">
             <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-4">
@@ -256,6 +267,7 @@
         title: "Scene 2: Multimodal P&ID Vision Extraction (ISA-5.1)",
         timeStart: 25,
         timeEnd: 55,
+        narration: "Next, our Multimodal P and ID Vision Engine optically ingests complex refinery piping and instrumentation schematics. In just 380 milliseconds, it extracts ISA 5.1 normative tags like FV 101 and PT 302 with precise bounding-box coordinates.",
         render: () => `
           <div class="w-full max-w-lg bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-xl text-left animate-fade-in">
             <div class="flex items-center justify-between pb-2 border-b border-zinc-800 mb-3">
@@ -290,6 +302,7 @@
         title: "Scene 3: Zero-LLM Deterministic Math Engine",
         timeStart: 55,
         timeEnd: 85,
+        narration: "For safety-critical engineering calculations, our Zero-LLM Deterministic Math Engine bypasses neural generation entirely. It analytically evaluates ASME B31.3 minimum wall thickness and API 570 remaining life in under 2 milliseconds with zero token cost and zero hallucination risk.",
         render: () => `
           <div class="w-full max-w-lg bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-xl text-left animate-fade-in">
             <div class="flex items-center justify-between pb-2 border-b border-zinc-800 mb-3">
@@ -324,6 +337,7 @@
         title: "Scene 4: Socket Interceptor & Cryptographic Ledger",
         timeStart: 85,
         timeEnd: 105,
+        narration: "Security is enforced at the kernel level. Our Sovereignty Socket Interceptor physically blocks external cloud egress while recording every calculation into an immutable, tamper-evident SHA-256 cryptographic audit ledger.",
         render: () => `
           <div class="w-full max-w-lg bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-xl text-left animate-fade-in">
             <div class="flex items-center justify-between pb-2 border-b border-zinc-800 mb-3">
@@ -355,6 +369,7 @@
         title: "Scene 5: 1-Click OpenXML Compliance Dossier Export",
         timeStart: 105,
         timeEnd: 120,
+        narration: "Finally, the workbench compiles verified engineering calculations directly into official OpenXML Word and Excel dossiers, slashing turnaround time by over 90 percent. Sovereign, deterministic, and refinery-ready.",
         render: () => `
           <div class="w-full max-w-lg bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-xl text-left animate-fade-in">
             <div class="flex items-center justify-between pb-2 border-b border-zinc-800 mb-3">
@@ -394,6 +409,29 @@
     let isPlaying = true;
     let timerInterval = null;
     let currentSeconds = 0;
+    let isVoiceEnabled = true;
+
+    function speakNarration(text) {
+      if (!isVoiceEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 1.05;
+      utterance.pitch = 1.0;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function toggleVoice() {
+      isVoiceEnabled = !isVoiceEnabled;
+      const btn = document.getElementById('btn-voice-toggle');
+      if (btn) {
+        btn.innerText = isVoiceEnabled ? '🔊 AI Voiceover: ON' : '🔇 AI Voiceover: OFF';
+      }
+      if (!isVoiceEnabled) {
+        window.speechSynthesis.cancel();
+      } else if (scenes[currentSceneIdx]) {
+        speakNarration(scenes[currentSceneIdx].narration);
+      }
+    }
 
     function renderScene(idx) {
       currentSceneIdx = idx;
@@ -401,6 +439,15 @@
       document.getElementById('demo-screen').innerHTML = scene.render();
       document.getElementById('scene-caption').innerText = scene.title;
       
+      // Update subtitle bar
+      const subEl = document.getElementById('scene-narration-sub');
+      if (subEl) subEl.innerText = scene.narration;
+
+      // Speak voiceover
+      if (isPlaying) {
+        speakNarration(scene.narration);
+      }
+
       // Update scene cards
       document.querySelectorAll('.scene-card').forEach((card, i) => {
         if (i === idx) {
@@ -536,16 +583,67 @@ Team Name: Team Interesting
       }
 
       try {
-        const stream = await navigator.mediaDevices.getDisplayMedia({
-          video: { frameRate: { ideal: 30 } },
-          audio: false
+        // Request display stream (with system/tab audio)
+        const displayStream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: { ideal: 30 }, cursor: "always" },
+          audio: true
         });
+
+        let combinedStream = displayStream;
+
+        // Try mixing in microphone audio if available for crystal clear voiceover recording
+        try {
+          const micStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true
+            }
+          });
+          
+          const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          const dest = audioContext.createMediaStreamDestination();
+          
+          // Connect display audio if present
+          if (displayStream.getAudioTracks().length > 0) {
+            const displaySource = audioContext.createMediaStreamSource(displayStream);
+            displaySource.connect(dest);
+          }
+          // Connect mic audio
+          if (micStream.getAudioTracks().length > 0) {
+            const micSource = audioContext.createMediaStreamSource(micStream);
+            micSource.connect(dest);
+          }
+          
+          // Combine screen video with mixed audio
+          const mixedTracks = [
+            ...displayStream.getVideoTracks(),
+            ...dest.stream.getAudioTracks()
+          ];
+          combinedStream = new MediaStream(mixedTracks);
+        } catch (micErr) {
+          console.warn("Microphone not attached or permission denied, recording system/tab audio only:", micErr);
+          combinedStream = displayStream;
+        }
         
         recordedChunks = [];
-        mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
+        const mimeOptions = [
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm'
+        ];
+        let chosenMime = mimeOptions.find(mime => MediaRecorder.isTypeSupported(mime)) || 'video/webm';
+        mediaRecorder = new MediaRecorder(combinedStream, { mimeType: chosenMime });
         
         mediaRecorder.ondataavailable = (e) => {
           if (e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        // When user clicks "Stop Sharing" from browser native banner
+        displayStream.getVideoTracks()[0].onended = () => {
+          if (mediaRecorder && mediaRecorder.state === 'recording') {
+            mediaRecorder.stop();
+          }
         };
 
         mediaRecorder.onstop = () => {
@@ -554,21 +652,21 @@ Team Name: Team Interesting
           const a = document.createElement('a');
           a.style.display = 'none';
           a.href = url;
-          a.download = 'SIH2026_Sovereign_AI_Workbench_Demo.webm';
+          a.download = 'SIH2026_Sovereign_AI_Workbench_Demo_With_Audio.webm';
           document.body.appendChild(a);
           a.click();
           setTimeout(() => {
             document.body.removeChild(a);
             window.URL.revokeObjectURL(url);
           }, 100);
-          btnText.innerText = '🔴 Record & Download Video';
+          btnText.innerText = '🔴 Record & Download Video (With Audio)';
         };
 
-        mediaRecorder.start();
-        btnText.innerText = '⏹ Stop & Download (.webm)';
+        mediaRecorder.start(1000);
+        btnText.innerText = '⏹ Stop & Download (.webm with Audio)';
         restartDemo();
       } catch (err) {
-        alert('Screen recording started or cancelled: ' + err.message);
+        alert('Screen recording status: ' + err.message);
       }
     }
 
